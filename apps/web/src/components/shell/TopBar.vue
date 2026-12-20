@@ -10,7 +10,8 @@ import SearchBox from './SearchBox.vue';
 import { TOOLS, pathOf } from './nav';
 
 const route = useRoute();
-const tabs = TOOLS;
+const MAIN = ['linkfixer', 'importer', 'kitcat', 'wikiedit', 'batchedit'];
+const tabs = computed(() => TOOLS.filter((x) => MAIN.includes(x.name) || route.path === x.path));
 const allPath = pathOf('tools');
 const colorFor = (name: string) => { const x = REGISTRY.find((r) => r.id === name); return x ? colorOf(x.category) : undefined; };
 const open = ref(false);

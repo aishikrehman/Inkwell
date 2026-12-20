@@ -10,7 +10,7 @@ export interface NavPage {
 }
 
 const SHORT: Record<string, string> = {
-  linkfixer: 'Links', importer: 'Import', kitcat: 'kitCat', labels: 'Labels', tagger: 'Tags', reffill: 'Refs',
+  wikiedit: 'WikiEdit', linkfixer: 'Link Fixer', importer: 'Importer', kitcat: 'kitCat', labels: 'Labels', tagger: 'Tags', reffill: 'Refs',
   wdmerge: 'Merge', sitelinks: 'Sitelinks', filebatch: 'Files', wsindex: 'Index', batchedit: 'Batch edit',
   disambig: 'Disambig', batchstatements: 'Statements', batchmove: 'Move', redirects: 'Redirects', drafts: 'Drafts',
   pagecreator: 'Create', welcome: 'Welcome', wsocr: 'OCR', fileusage: 'File usage',
