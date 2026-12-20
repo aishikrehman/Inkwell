@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  analyzeCategories, applyCatOps, categoryPageText, catSyntax, createItem, edit, itemFor, linkToItem, localCategory, pageCategories,
-  populateFromSource, readPage, sourceLink, suggestCategories, WikiError, type CatOp, type SiteInfo,
+  analyzeCategories, applyCatOps, browseCategory, categoryChanges, categoryPageText, catSyntax, createItem, edit, itemFor, linkToItem, localCategory, pageCategories,
+  populateFromSource, readPage, sourceLink, suggestCategories, tidyCategories, watchPages, WikiError, type CatOp, type SiteInfo, type TidyOptions,
 } from '@wi/core';
 import { summary, type SummaryKind } from '@wi/shared';
-import { bad, body, engine, names, site, title, tokenOf } from '../http';
+import { bad, body, engine, names, site, title, titles, tokenOf } from '../http';
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const count = (v: unknown): number => (Number.isInteger(Number(v)) && Number(v) >= 0 ? Number(v) : 0);
@@ -24,7 +24,16 @@ function namespaces(v: unknown): number[] {
   return [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].slice(0, 30);
 }
 
-function ops(v: unknown): CatOp[] {
+function tidy(v: unknown): TidyOptions | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const out: TidyOptions = { sort: o.sort === true, keepInPlace: o.keepInPlace === true, removeRed: o.removeRed === true };
+  if (o.defaultsort === null || typeof o.defaultsort === 'string') out.defaultsort = typeof o.defaultsort === 'string' ? o.defaultsort.slice(0, 255) : null;
+  return out.sort || out.removeRed || out.defaultsort !== undefined ? out : null;
+}
+
+function ops(v: unknown, allowEmpty = false): CatOp[] {
+  if (allowEmpty && (v === undefined || (Array.isArray(v) && !v.length))) return [];
   if (!Array.isArray(v) || !v.length) throw bad('Give at least one category change.');
   if (v.length > 100) throw bad('Give at most 100 category changes.');
   return v.map((raw): CatOp => {
@@ -93,11 +102,37 @@ export default async function kitcatRoutes(app: FastifyInstance) {
     const b = body(req);
     const target = await site(b.wiki);
     const t = title(b.title);
-    const list = ops(b.ops);
+    const extra = tidy(b.tidy);
+    const list = ops(b.ops, !!extra);
     const page = await readPage(target, t, b.follow === true);
     if (!page) throw new WikiError('missingtitle', `${t} was not found on ${target.dbname}.`);
     const r = applyCatOps(catSyntax(target), page.text, list);
-    return { title: page.title, revid: page.revid, oldText: page.text, text: r.text, applied: r.applied, skipped: r.skipped };
+    const td = extra ? await tidyCategories(target, page.title, r.text, extra) : null;
+    return {
+      title: page.title, revid: page.revid, oldText: page.text, text: td ? td.text : r.text, applied: r.applied, skipped: r.skipped,
+      red: td?.red || [], sorted: td?.sorted || false, defaultsort: td?.defaultsort || null,
+    };
+  });
+
+  app.get('/api/cat/browse', async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const target = await site(q.wiki);
+    return browseCategory(target, title(q.category, 'category'), count(q.limit) || 5000);
+  });
+
+  app.get('/api/cat/changes', async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const target = await site(q.wiki);
+    return categoryChanges(target, title(q.category, 'category'), count(q.days) || 30);
+  });
+
+  app.post('/api/cat/watch', { config: { login: true } }, async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    const list = titles(b.titles);
+    if (list.length > 50) throw bad('Give at most 50 titles at a time.');
+    const token = await tokenOf(req);
+    return { done: await watchPages(target, token, list, b.unwatch === true) };
   });
 
   app.post('/api/cat/create-category', { config: { login: true } }, async (req) => {

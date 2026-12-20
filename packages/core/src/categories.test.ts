@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCatOps, catSyntax, normCat, parseCategories } from './categories';
+import { applyCatOps, catSyntax, normCat, parseCategories, parseDefaultSort, setDefaultSort, sortCategories, topCategories, type MagicWord } from './categories';
 import type { Namespace } from './sites';
 
 const namespaces = new Map<number, Namespace>([[14, { id: 14, name: 'বিষয়শ্রেণী', canonical: 'Category', firstLetter: true }]]);
@@ -48,4 +48,26 @@ test('changes and clears sort keys', () => {
   const text = '[[Category:A|old]]';
   assert.equal(applyCatOps(syn, text, [{ op: 'sortkey', name: 'A', sortkey: 'new' }]).text, '[[Category:A|new]]');
   assert.equal(applyCatOps(syn, text, [{ op: 'sortkey', name: 'A', sortkey: null }]).text, '[[Category:A]]');
+});
+
+test('sorts categories with the eponym first, gathered or in place', () => {
+  const text = 'Body\n[[Category:Zeta]]\n{{Stub}}\n[[Category:Alpha|k]]\n[[Category:Paris]]\n{{Nav|[[Category:Inside]]}}';
+  const gathered = sortCategories(syn, text, { eponym: 'Paris', lang: 'en' });
+  assert.equal(gathered.text, 'Body\n{{Stub}}\n[[Category:Paris]]\n[[Category:Alpha|k]]\n[[Category:Zeta]]\n{{Nav|[[Category:Inside]]}}');
+  const kept = sortCategories(syn, text, { eponym: 'Paris', lang: 'en', keepInPlace: true });
+  assert.equal(kept.text, 'Body\n[[Category:Paris]]\n{{Stub}}\n[[Category:Alpha|k]]\n[[Category:Zeta]]\n{{Nav|[[Category:Inside]]}}');
+  assert.equal(sortCategories(syn, '[[Category:A]]\n[[Category:B]]').changed, false);
+  assert.deepEqual(topCategories(syn, '<includeonly>[[Category:T]]</includeonly>[[Category:P]]').map((l) => l.name), ['P']);
+});
+
+const ds: MagicWord = { aliases: ['পাতাসাজাও:', 'DEFAULTSORT:', 'DEFAULTSORTKEY:'], caseSensitive: true };
+
+test('reads, changes, adds and removes DEFAULTSORT with local aliases', () => {
+  assert.deepEqual(parseDefaultSort(ds, 'x {{DEFAULTSORT: Smith, John }} y').map((d) => [d.word, d.key]), [['DEFAULTSORT:', 'Smith, John']]);
+  assert.equal(parseDefaultSort(ds, '{{defaultsort:x}}').length, 0);
+  assert.equal(setDefaultSort(syn, ds, 'Body\n{{পাতাসাজাও:ক}}\n[[Category:A]]', 'খ').text, 'Body\n{{পাতাসাজাও:খ}}\n[[Category:A]]');
+  assert.equal(setDefaultSort(syn, ds, 'Body\n\n[[Category:A]]', 'Key').text, 'Body\n\n{{পাতাসাজাও:Key}}\n[[Category:A]]');
+  assert.equal(setDefaultSort(syn, ds, 'Body', 'Key').text, 'Body\n\n{{পাতাসাজাও:Key}}');
+  assert.equal(setDefaultSort(syn, ds, 'Body\n{{DEFAULTSORT:K}}\n[[Category:A]]', null).text, 'Body\n[[Category:A]]');
+  assert.equal(setDefaultSort(syn, ds, 'Body\n{{DEFAULTSORT:K}}', 'K').changed, false);
 });

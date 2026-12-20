@@ -54,7 +54,7 @@ export function parseCategories(syn: CatSyntax, text: string): CatLink[] {
   return out;
 }
 
-function cut(text: string, link: CatLink): string {
+function cut(text: string, link: { start: number; end: number }): string {
   const lineStart = text.lastIndexOf('\n', link.start - 1) + 1;
   const nl = text.indexOf('\n', link.end);
   const lineEnd = nl === -1 ? text.length : nl;
@@ -120,4 +120,102 @@ export function applyCatOps(syn: CatSyntax, text: string, ops: CatOp[]): CatAppl
     }
   }
   return { text: insert(syn, out, adds), applied, skipped };
+}
+
+export interface MagicWord { aliases: string[]; caseSensitive: boolean }
+export interface DefaultSort { key: string; word: string; start: number; end: number }
+export interface SortCatOptions { eponym?: string | null; lang?: string; keepInPlace?: boolean }
+
+export const DEFAULTSORT_FALLBACK: MagicWord = { aliases: ['DEFAULTSORT:', 'DEFAULTSORTKEY:', 'DEFAULTCATEGORYSORT:'], caseSensitive: true };
+
+function outsideTemplates(text: string): (i: number) => boolean {
+  const masked = mask(text);
+  const depth = new Int32Array(masked.length + 1);
+  let d = 0;
+  for (let i = 0; i < masked.length; i++) {
+    depth[i] = d;
+    if (masked[i] === '{' && masked[i + 1] === '{') { d++; depth[i + 1] = d; i++; continue; }
+    if (masked[i] === '}' && masked[i + 1] === '}' && d > 0) { d--; depth[i + 1] = d; i++; continue; }
+  }
+  depth[masked.length] = d;
+  const hidden: [number, number][] = [];
+  for (const m of masked.matchAll(/<(includeonly|onlyinclude)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi)) hidden.push([m.index!, m.index! + m[0].length]);
+  return (i: number) => depth[i] === 0 && !hidden.some(([a, b]) => i >= a && i < b);
+}
+
+export function topCategories(syn: CatSyntax, text: string): CatLink[] {
+  const ok = outsideTemplates(text);
+  return parseCategories(syn, text).filter((l) => ok(l.start));
+}
+
+function collator(lang?: string): Intl.Collator {
+  try {
+    return new Intl.Collator(lang || undefined, { sensitivity: 'base', numeric: true });
+  } catch {
+    return new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  }
+}
+
+export function sortCategories(syn: CatSyntax, text: string, opts: SortCatOptions = {}): { text: string; changed: boolean } {
+  const links = topCategories(syn, text);
+  if (links.length < 2) return { text, changed: false };
+  const eponym = opts.eponym ? normCat(syn, opts.eponym) : '';
+  const coll = collator(opts.lang);
+  const sorted = [...links].sort((a, b) => {
+    const ea = a.name === eponym ? 0 : 1;
+    const eb = b.name === eponym ? 0 : 1;
+    return ea - eb || coll.compare(a.name, b.name) || a.start - b.start;
+  });
+  let out = text;
+  if (opts.keepInPlace) {
+    for (let i = links.length - 1; i >= 0; i--) out = out.slice(0, links[i].start) + sorted[i].raw + out.slice(links[i].end);
+  } else {
+    const last = links[links.length - 1];
+    const mark = '\u0000kitcat\u0000';
+    out = out.slice(0, last.start) + mark + out.slice(last.end);
+    for (const l of links.slice(0, -1).reverse()) out = cut(out, l);
+    const at = out.indexOf(mark);
+    const before = out.slice(0, at);
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const lead = before.slice(lineStart).trim() ? '\n' : '';
+    out = before + lead + sorted.map((l) => l.raw).join('\n') + out.slice(at + mark.length);
+  }
+  return { text: out, changed: out !== text };
+}
+
+function magicRegex(m: MagicWord): RegExp {
+  const alts = [...m.aliases].sort((a, b) => b.length - a.length).map(esc).join('|');
+  return new RegExp(`\\{\\{\\s*(${alts})\\s*([^{}|]*?)\\s*(?:\\|[^{}]*)?\\}\\}`, m.caseSensitive ? 'gu' : 'giu');
+}
+
+export function parseDefaultSort(m: MagicWord, text: string): DefaultSort[] {
+  if (!m.aliases.length) return [];
+  const masked = mask(text);
+  return [...masked.matchAll(magicRegex(m))].map((x) => {
+    const wordAt = x.index! + x[0].indexOf(x[1]);
+    let keyAt = wordAt + x[1].length;
+    while (/\s/.test(masked[keyAt] || '')) keyAt++;
+    return { word: text.slice(wordAt, wordAt + x[1].length), key: text.slice(keyAt, keyAt + x[2].length), start: x.index!, end: x.index! + x[0].length };
+  });
+}
+
+export function setDefaultSort(syn: CatSyntax, m: MagicWord, text: string, key: string | null): { text: string; changed: boolean } {
+  const found = parseDefaultSort(m, text);
+  const want = key === null ? '' : key.replace(/[{}|\n]/g, '').trim();
+  let out = text;
+  if (!want) {
+    for (const d of [...found].reverse()) out = cut(out, d);
+    return { text: out, changed: out !== text };
+  }
+  if (found.length) {
+    for (const d of found.slice(1).reverse()) out = cut(out, d);
+    const first = found[0];
+    out = out.slice(0, first.start) + `{{${first.word}${want}}}` + out.slice(first.end);
+    return { text: out, changed: out !== text };
+  }
+  const line = `{{${m.aliases[0] || 'DEFAULTSORT:'}${want}}}`;
+  const cats = topCategories(syn, out);
+  if (!cats.length) return { text: out.replace(/\s+$/, '') + (out.trim() ? '\n\n' : '') + line, changed: true };
+  const lineStart = out.lastIndexOf('\n', cats[0].start - 1) + 1;
+  return { text: out.slice(0, lineStart) + line + '\n' + out.slice(lineStart), changed: true };
 }

@@ -1,10 +1,10 @@
 import type { MtEngine } from '@wi/shared';
 import { authedCall, csrfToken, setSitelink, type Token } from './auth';
-import { applyCatOps, catSyntax, normCat, parseCategories, type CatOp } from './categories';
+import { applyCatOps, catSyntax, DEFAULTSORT_FALLBACK, normCat, parseCategories, parseDefaultSort, setDefaultSort, sortCategories, topCategories, type CatOp, type MagicWord } from './categories';
 import { config } from './config';
 import { call, chunks, WikiError } from './http';
 import { resolve, sitelinks } from './resolve';
-import { NS, splitTitle, type SiteInfo } from './sites';
+import { fullTitle, NS, splitTitle, type SiteInfo } from './sites';
 import { translateTexts } from './translate';
 
 export interface MissingCategory { sourceCategory: string; qid: string | null; suggested: string }
@@ -215,7 +215,15 @@ export async function createItem(token: Token, source: SiteInfo, target: SiteInf
   return id;
 }
 
-export interface PageCategories { title: string; revid: number; text: string; inText: { name: string; sortkey: string | null }[]; other: { name: string; hidden: boolean }[] }
+export interface PageCategories {
+  title: string;
+  revid: number;
+  text: string;
+  inText: { name: string; sortkey: string | null }[];
+  other: { name: string; hidden: boolean }[];
+  missing: string[];
+  defaultsort: { word: string; key: string | null };
+}
 
 export async function pageCategories(target: SiteInfo, title: string): Promise<PageCategories> {
   const syn = catSyntax(target);
@@ -227,7 +235,17 @@ export async function pageCategories(target: SiteInfo, title: string): Promise<P
   const links = parseCategories(syn, text);
   const names = new Set(links.map((l) => l.name));
   const other = (p.categories || []).map((c: any) => ({ name: normCat(syn, c.title), hidden: c.hidden === true || c.hidden === '' })).filter((c: { name: string }) => !names.has(c.name));
-  return { title: p.title, revid: rev?.revid || 0, text, inText: links.map((l) => ({ name: l.name, sortkey: l.sortkey })), other };
+  const uniq = [...names];
+  const [have, word] = await Promise.all([
+    uniq.length ? categoriesExist(target, uniq) : Promise.resolve(new Set<string>()),
+    defaultSortWord(target).catch(() => DEFAULTSORT_FALLBACK),
+  ]);
+  const ds = parseDefaultSort(word, text)[0];
+  return {
+    title: p.title, revid: rev?.revid || 0, text, inText: links.map((l) => ({ name: l.name, sortkey: l.sortkey })), other,
+    missing: uniq.filter((n) => !have.has(n)),
+    defaultsort: { word: ds?.word || word.aliases[0] || 'DEFAULTSORT:', key: ds ? ds.key : null },
+  };
 }
 
 export async function suggestCategories(target: SiteInfo, prefix: string, limit = 15): Promise<{ name: string; exists: boolean }[]> {
@@ -254,4 +272,188 @@ export async function categoriesExist(target: SiteInfo, names: string[]): Promis
     for (const p of d.query?.pages || []) if (!p.missing && !p.invalid) have.add(normCat(syn, p.title));
   }
   return have;
+}
+
+const magicWords = new Map<string, { at: number; word: Promise<MagicWord> }>();
+
+export function defaultSortWord(target: SiteInfo): Promise<MagicWord> {
+  const hit = magicWords.get(target.dbname);
+  if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return hit.word;
+  const word = call(target.api, { action: 'query', meta: 'siteinfo', siprop: 'magicwords' }).then((d) => {
+    const mw = (d.query?.magicwords || []).find((w: any) => w.name === 'defaultsort');
+    if (!mw || !Array.isArray(mw.aliases) || !mw.aliases.length) return DEFAULTSORT_FALLBACK;
+    return { aliases: mw.aliases.map(String), caseSensitive: mw['case-sensitive'] === true || mw['case-sensitive'] === '' };
+  });
+  magicWords.set(target.dbname, { at: Date.now(), word });
+  word.catch(() => magicWords.delete(target.dbname));
+  return word;
+}
+
+export interface TidyOptions { sort?: boolean; keepInPlace?: boolean; removeRed?: boolean; defaultsort?: string | null }
+export interface TidyResult { text: string; red: string[]; sorted: boolean; defaultsort: { from: string | null; to: string | null } | null }
+
+export async function tidyCategories(target: SiteInfo, title: string, text: string, opts: TidyOptions): Promise<TidyResult> {
+  const syn = catSyntax(target);
+  let out = text;
+  let red: string[] = [];
+  if (opts.removeRed) {
+    const names = [...new Set(topCategories(syn, out).map((l) => l.name))];
+    const have = names.length ? await categoriesExist(target, names) : new Set<string>();
+    red = names.filter((n) => !have.has(n));
+    if (red.length) out = applyCatOps(syn, out, red.map((name) => ({ op: 'remove' as const, name }))).text;
+  }
+  let ds: TidyResult['defaultsort'] = null;
+  if (opts.defaultsort !== undefined) {
+    const word = await defaultSortWord(target);
+    const from = parseDefaultSort(word, out)[0]?.key ?? null;
+    const r = setDefaultSort(syn, word, out, opts.defaultsort);
+    if (r.changed) {
+      out = r.text;
+      ds = { from, to: parseDefaultSort(word, out)[0]?.key ?? null };
+    }
+  }
+  let sorted = false;
+  if (opts.sort) {
+    const r = sortCategories(syn, out, { eponym: splitTitle(target, title).rest, lang: target.lang, keepInPlace: opts.keepInPlace });
+    out = r.text;
+    sorted = r.changed;
+  }
+  return { text: out, red, sorted, defaultsort: ds };
+}
+
+export type MemberType = 'page' | 'subcat' | 'file';
+export interface CatMember {
+  pageid: number;
+  title: string;
+  ns: number;
+  type: MemberType;
+  sortkey: string;
+  description: string | null;
+  lastEdit: string | null;
+  lastUser: string | null;
+  talk: string | null;
+  talkExists: boolean;
+}
+export interface CatBrowse { category: string; exists: boolean; counts: { pages: number; subcats: number; files: number } | null; members: CatMember[]; truncated: boolean }
+
+function pairTitle(target: SiteInfo, ns: number, title: string): string | null {
+  if (ns < 0) return null;
+  const rest = ns === 0 ? title : title.slice(title.indexOf(':') + 1);
+  const other = ns % 2 === 0 ? ns + 1 : ns - 1;
+  if (!target.namespaces.has(other)) return null;
+  return fullTitle(target, other, rest);
+}
+
+export async function browseCategory(target: SiteInfo, input: string, limit = 5000): Promise<CatBrowse> {
+  const syn = catSyntax(target);
+  const category = `${syn.prefix}:${normCat(syn, input)}`;
+  const max = Math.max(1, Math.min(5000, Math.floor(limit) || 5000));
+  const members: CatMember[] = [];
+  let exists = false;
+  let counts: CatBrowse['counts'] = null;
+  let cont: Record<string, string> = {};
+  let truncated = false;
+  for (let first = true; ; first = false) {
+    const d = await call(target.api, {
+      action: 'query', list: 'categorymembers', cmtitle: category, cmprop: 'ids|title|sortkeyprefix|type', cmlimit: 'max',
+      ...(first ? { titles: category, prop: 'categoryinfo' } : {}), ...cont,
+    });
+    if (first) {
+      const p = d.query?.pages?.[0];
+      exists = !!p && !p.missing && !p.invalid;
+      const ci = p?.categoryinfo;
+      if (ci) counts = { pages: Number(ci.pages) || 0, subcats: Number(ci.subcats) || 0, files: Number(ci.files) || 0 };
+    }
+    const batch: any[] = d.query?.categorymembers || [];
+    let used = 0;
+    for (const m of batch) {
+      if (members.length >= max) break;
+      used++;
+      members.push({ pageid: m.pageid, title: m.title, ns: m.ns, type: m.type === 'subcat' || m.type === 'file' ? m.type : 'page', sortkey: m.sortkeyprefix || '', description: null, lastEdit: null, lastUser: null, talk: pairTitle(target, m.ns, m.title), talkExists: false });
+    }
+    const more = !!d.continue?.cmcontinue;
+    if (members.length >= max) { truncated = more || used < batch.length; break; }
+    if (!more) break;
+    cont = d.continue;
+  }
+  const byId = new Map(members.map((m) => [m.pageid, m]));
+  const groups = chunks(members.map((m) => m.pageid));
+  for (let i = 0; i < groups.length; i += 4) {
+    await Promise.all(groups.slice(i, i + 4).map(async (ids) => {
+      const d = await call(target.api, { action: 'query', pageids: ids.join('|'), prop: 'info|description|revisions', inprop: 'talkid|subjectid', rvprop: 'timestamp|user' });
+      for (const p of d.query?.pages || []) {
+        const m = byId.get(p.pageid);
+        if (!m) continue;
+        m.description = typeof p.description === 'string' && p.description ? p.description : null;
+        const rev = p.revisions?.[0];
+        m.lastEdit = rev?.timestamp || p.touched || null;
+        m.lastUser = rev?.user || null;
+        m.talkExists = m.ns % 2 === 0 ? !!p.talkid : !!p.subjectid;
+      }
+    }));
+  }
+  return { category, exists, counts, members, truncated };
+}
+
+export interface CatChange { page: string | null; added: boolean | null; bundled: boolean; user: string; timestamp: string; revid: number; comment: string }
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const CHANGE_MSGS = ['recentchanges-page-added-to-category', 'recentchanges-page-removed-from-category', 'recentchanges-page-added-to-category-bundled', 'recentchanges-page-removed-from-category-bundled'];
+
+export function changeMatcher(message: string): RegExp | null {
+  if (!message || !message.includes('$1')) return null;
+  const marked = message.replace(/\{\{PLURAL:[^{}]*\}\}/gi, '\u0001').replace(/\$1/g, '\u0002').replace(/\$\d/g, '\u0001');
+  const body = esc(marked).replace(/\u0001/g, '.*?').replace(/\u0002/g, '(.+?)');
+  return new RegExp(`^\\s*${body}\\s*$`, 'u');
+}
+
+export function readChange(matchers: { re: RegExp; added: boolean; bundled: boolean }[], comment: string): { page: string | null; added: boolean | null; bundled: boolean } {
+  for (const m of matchers) {
+    const hit = comment.match(m.re);
+    if (hit) return { page: hit[1].replace(/^\[\[:?|\]\]$/g, '').trim(), added: m.added, bundled: m.bundled };
+  }
+  const link = comment.match(/\[\[:?([^\]|]+)/);
+  return { page: link ? link[1].trim() : null, added: null, bundled: false };
+}
+
+export async function categoryChanges(target: SiteInfo, input: string, days = 30): Promise<{ category: string; changes: CatChange[]; truncated: boolean }> {
+  const syn = catSyntax(target);
+  const category = `${syn.prefix}:${normCat(syn, input)}`;
+  const span = Math.max(1, Math.min(90, Math.floor(days) || 30));
+  const msgs = await call(target.api, { action: 'query', meta: 'allmessages', ammessages: CHANGE_MSGS.join('|'), amlang: target.lang }).catch(() => null);
+  const matchers: { re: RegExp; added: boolean; bundled: boolean }[] = [];
+  for (const m of msgs?.query?.allmessages || []) {
+    const re = changeMatcher(typeof m.content === 'string' ? m.content : '');
+    if (re) matchers.push({ re, added: String(m.name).includes('-added-'), bundled: String(m.name).endsWith('-bundled') });
+  }
+  matchers.sort((a, b) => Number(b.bundled) - Number(a.bundled));
+  const end = new Date(Date.now() - span * 24 * 3600 * 1000).toISOString();
+  const changes: CatChange[] = [];
+  let cont: Record<string, string> = {};
+  let truncated = false;
+  for (let i = 0; ; i++) {
+    const d = await call(target.api, { action: 'query', list: 'recentchanges', rctype: 'categorize', rctitle: category, rcend: end, rcprop: 'title|user|timestamp|comment|ids', rclimit: 'max', ...cont });
+    for (const rc of d.query?.recentchanges || []) {
+      const comment = String(rc.comment || '');
+      changes.push({ ...readChange(matchers, comment), user: rc.user || '', timestamp: rc.timestamp, revid: rc.revid || 0, comment });
+    }
+    if (!d.continue) break;
+    if (i >= 9) { truncated = true; break; }
+    cont = d.continue;
+  }
+  return { category, changes, truncated };
+}
+
+export async function watchPages(target: SiteInfo, token: Token, titles: string[], unwatch: boolean): Promise<number> {
+  if (!titles.length) return 0;
+  const t = await authedCall(target.api, { action: 'query', meta: 'tokens', type: 'watch' }, token);
+  const wt = t.query?.tokens?.watchtoken;
+  if (!wt) throw new WikiError('notoken', 'No watch token.');
+  let n = 0;
+  for (const part of chunks(titles, 50)) {
+    const d = await authedCall(target.api, { action: 'watch', titles: part.join('|'), unwatch: unwatch || undefined, token: wt }, token, true);
+    n += (d.watch || []).filter((w: any) => (unwatch ? w.unwatched !== undefined : w.watched !== undefined)).length;
+  }
+  return n;
 }

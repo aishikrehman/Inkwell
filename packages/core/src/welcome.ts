@@ -32,7 +32,7 @@ export interface UserFilter {
 
 export type SkipReason = 'missing' | 'edits' | 'blocked' | 'talk' | 'badword' | 'old' | null;
 
-export interface Candidate extends UserInfo { timestamp: string; action: string; skip: SkipReason; word?: string }
+export interface WelcomeCandidate extends UserInfo { timestamp: string; action: string; skip: SkipReason; word?: string }
 
 const userName = (site: SiteInfo, title: string) => {
   const { ns, rest } = splitTitle(site, title);
@@ -129,7 +129,7 @@ export function badWordMatcher(words: string[]): (name: string) => string | null
   return (name) => tests.find((x) => x.re.test(name))?.word ?? null;
 }
 
-export function judge(list: (UserInfo & { timestamp: string; action: string })[], f: UserFilter): Candidate[] {
+export function judge(list: (UserInfo & { timestamp: string; action: string })[], f: UserFilter): WelcomeCandidate[] {
   const bad = badWordMatcher(f.badWords || []);
   const cutoff = f.days && f.days > 0 ? Date.now() - f.days * 86400_000 : 0;
   return list.map((u) => {
@@ -146,7 +146,7 @@ export function judge(list: (UserInfo & { timestamp: string; action: string })[]
   });
 }
 
-export async function findCandidates(site: SiteInfo, source: UserSource, o: UserFilter & { limit?: number }): Promise<Candidate[]> {
+export async function findCandidates(site: SiteInfo, source: UserSource, o: UserFilter & { limit?: number }): Promise<WelcomeCandidate[]> {
   const base = source === 'recent' ? await recentEditors(site, o) : await newUsers(site, o);
   const info = await userInfo(site, base.map((b) => b.name));
   return judge(info.map((u, i) => ({ ...u, timestamp: base[i].timestamp, action: base[i].action })), source === 'recent' ? o : { ...o, days: undefined });
