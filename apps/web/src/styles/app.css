@@ -54,3 +54,5 @@
 .wi-mega-txt small { color: var(--z-muted, #6b7280); font-size: .78rem; }
 .wi-mega-all { display: flex; align-items: center; margin-top: .75rem; padding: .6rem .5rem 0; border-top: 1px solid var(--z-border); color: var(--z-brand); text-decoration: none; font-weight: 600; }
 @media (max-width: 720px) { .wi-megabtn span { display: none; } .wi-mega { position: fixed; top: 104px; left: .5rem; right: .5rem; } .wi-mega-grid { grid-template-columns: 1fr; } }
+.wi-allbtn { flex: none; margin-left: .25rem; border-left: 1px solid var(--z-border); border-radius: 0; font-weight: 600; color: var(--z-brand); }
+@media (max-width: 720px) { .wi-allbtn span { display: none; } }

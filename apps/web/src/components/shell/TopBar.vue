@@ -10,7 +10,8 @@ import SearchBox from './SearchBox.vue';
 import { TOOLS, pathOf } from './nav';
 
 const route = useRoute();
-const tabs = [...TOOLS, { name: 'tools', path: pathOf('tools'), label: 'All tools', description: '', icon: 'apps' }];
+const tabs = TOOLS;
+const allPath = pathOf('tools');
 const colorFor = (name: string) => { const x = REGISTRY.find((r) => r.id === name); return x ? colorOf(x.category) : undefined; };
 const open = ref(false);
 const menu = ref<HTMLElement | null>(null);
@@ -58,6 +59,9 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDoc); document.r
             <i :class="`ti ti-${x.icon} wm-text`" :data-wm="colorFor(x.name)"></i><span>{{ t(x.label) }}</span>
           </router-link>
         </nav>
+        <router-link :to="allPath" :class="['z-navlink wi-allbtn', route.path === allPath ? 'active' : '']" :aria-current="route.path === allPath ? 'page' : undefined">
+          <i class="ti ti-apps"></i><span>{{ t('All tools') }}</span>
+        </router-link>
         <div v-if="open" class="wi-mega card" role="menu">
           <div class="wi-mega-grid">
             <section v-for="g in groups" :key="g.id" class="wi-mega-group" :data-wm="g.color">
