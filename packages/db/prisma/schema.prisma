@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  wikimediaId Int      @unique
+  username    String   @unique @db.VarChar(255)
+  language    String?  @db.VarChar(16)
+  prefs       String   @default("{}") @db.Text
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  runs        Run[]
+  edits       Edit[]
+}
+
+model Session {
+  sid       String   @id @db.VarChar(64)
+  data      String   @db.MediumText
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model Run {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      String    @default("fixer") @db.VarChar(16)
+  wiki      String    @db.VarChar(64)
+  source    String    @db.VarChar(64)
+  options   String    @db.Text
+  status    String    @default("queued") @db.VarChar(16)
+  token     String?   @db.Text
+  total     Int       @default(0)
+  done      Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  items     RunItem[]
+  @@index([userId, createdAt])
+}
+
+model RunItem {
+  id      Int     @id @default(autoincrement())
+  runId   Int
+  run     Run     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  pos     Int
+  title   String  @db.VarChar(512)
+  status  String  @default("pending") @db.VarChar(16)
+  changes Int     @default(0)
+  revid   Int?
+  note    String? @db.Text
+  @@index([runId, pos])
+}
+
+model Edit {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      String   @db.VarChar(16)
+  wiki      String   @db.VarChar(64)
+  title     String   @db.VarChar(512)
+  revid     Int?
+  summary   String   @db.Text
+  changes   Int      @default(0)
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@wi/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MariaDB schema and Prisma client.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "prisma": { "schema": "prisma/schema.prisma" },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate:deploy": "prisma migrate deploy"
+  },
+  "dependencies": { "@prisma/client": "^5.22.0", "dotenv": "^16.4.5", "prisma": "^5.22.0" },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" }
+}

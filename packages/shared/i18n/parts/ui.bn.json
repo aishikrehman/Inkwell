@@ -1,0 +1,22 @@
+{
+  "My edits": "আমার সম্পাদনা",
+  "Quick links": "দ্রুত সংযোগ",
+  "Steps": "ধাপ",
+  "Edit": "সম্পাদনা",
+  "{n} s": "{n} সেকেন্ড",
+  "{n} min": "{n} মিনিট",
+  "{h} h {m} min": "{h} ঘণ্টা {m} মিনিট",
+  "{n} pages per minute": "প্রতি মিনিটে {n}টি পাতা",
+  "About {time} left": "আনুমানিক {time} বাকি",
+  "{n} lines": "{n}টি লাইন",
+  "Lines": "লাইন",
+  "Duplicates: {n}": "পুনরাবৃত্তি: {n}",
+  "Remove duplicates": "পুনরাবৃত্তি সরান",
+  "Saved: {title}": "সংরক্ষিত: {title}",
+  "{n} of {total} selected": "{total}টির মধ্যে {n}টি নির্বাচিত",
+  "Saved, skipped and failed pages are listed here.": "সংরক্ষিত, এড়িয়ে যাওয়া ও ব্যর্থ পাতাগুলো এখানে তালিকাভুক্ত হবে।",
+  "Imported, skipped and failed pages are listed here.": "আমদানিকৃত, এড়িয়ে যাওয়া ও ব্যর্থ পাতাগুলো এখানে তালিকাভুক্ত হবে।",
+  "The queue is empty. Add titles above or get them automatically.": "সারি খালি। উপরে শিরোনাম যোগ করুন অথবা স্বয়ংক্রিয়ভাবে আনুন।",
+  "Nothing to edit yet": "এখনও সম্পাদনার কিছু নেই",
+  "Every change kitCat makes is logged here.": "kitCat-এর প্রতিটি পরিবর্তন এখানে লগ করা হবে।"
+}

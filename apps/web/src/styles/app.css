@@ -1,0 +1,38 @@
+#app { display: contents; }
+.z-brand .wi-mark, .z-ft-brand .wi-mark { flex: none; border-radius: 7px; }
+.z-ft-brand { display: inline-flex; align-items: center; gap: .5rem; }
+.z-topbar-inner { display: flex; align-items: center; gap: 1rem; min-height: 3.5rem; }
+.wi-tabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.wi-tabs::-webkit-scrollbar { display: none; }
+.wi-tabs .z-navlink { flex: none; white-space: nowrap; }
+@media (max-width: 991.98px) {
+  .wi-tabs .z-navlink { height: 46px; border-radius: 0; }
+  .wi-tabs .z-navlink.active { background: transparent; box-shadow: inset 0 -3px 0 var(--z-brand); }
+}
+@media (max-width: 575.98px) {
+  .z-topbar-inner { flex-wrap: wrap; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; }
+  .z-topbar-inner .z-search { display: block !important; order: 3; flex: 1 1 100%; }
+  .wi-brand-name { font-size: 1rem; }
+}
+.wi-page-head { margin-bottom: 1.25rem; }
+.wi-alert-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+@media (min-width: 1200px) { html.wi-wide .container-xl { max-width: none; } }
+
+:root { --wm-red: #990000; --wm-green: #339966; --wm-blue: #006699; }
+:root.z-theme-dark { --wm-red: #e06666; --wm-green: #5cc28f; --wm-blue: #4fa8d6; }
+@media (prefers-color-scheme: dark) { :root:not(.z-theme-light) { --wm-red: #e06666; --wm-green: #5cc28f; --wm-blue: #4fa8d6; } }
+[data-wm="red"] { --wm: var(--wm-red); }
+[data-wm="green"] { --wm: var(--wm-green); }
+[data-wm="blue"] { --wm: var(--wm-blue); }
+.wm-tint { background: color-mix(in srgb, var(--wm) 12%, transparent) !important; color: var(--wm) !important; }
+.wm-text { color: var(--wm); }
+.wm-chip { border-color: color-mix(in srgb, var(--wm) 35%, transparent); }
+.wm-chip.is-on { background: var(--wm) !important; border-color: var(--wm) !important; color: #fff !important; }
+.wi-project:nth-child(3n+2) { --wm: var(--wm-red); }
+.wi-project:nth-child(3n+3) { --wm: var(--wm-green); }
+.wi-project:nth-child(3n+1) { --wm: var(--wm-blue); }
+.wi-project.is-on { background: var(--wm) !important; border-color: var(--wm) !important; }
+.wi-project:not(.is-on) .ti { color: var(--wm); }
+.badge.bg-blue-lt { background: color-mix(in srgb, var(--wm-blue) 12%, transparent) !important; color: var(--wm-blue) !important; }
+.badge.bg-green-lt { background: color-mix(in srgb, var(--wm-green) 12%, transparent) !important; color: var(--wm-green) !important; }
+.badge.bg-orange-lt, .badge.bg-red-lt { background: color-mix(in srgb, var(--wm-red) 12%, transparent) !important; color: var(--wm-red) !important; }

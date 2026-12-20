@@ -1,0 +1,10 @@
+{
+  "name": "@wi/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types, i18n and constants shared by the API, worker and web.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit" },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" }
+}

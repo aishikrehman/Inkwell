@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { applyCatOps, catSyntax, normCat, parseCategories } from './categories';
+import type { Namespace } from './sites';
+
+const namespaces = new Map<number, Namespace>([[14, { id: 14, name: 'বিষয়শ্রেণী', canonical: 'Category', firstLetter: true }]]);
+const lookup = new Map<string, number>([['বিষয়শ্রেণী', 14], ['category', 14], ['বিষয়শ্রেণি', 14]]);
+const syn = catSyntax({ namespaces, lookup });
+
+test('parses localized, canonical and alias names with sort keys', () => {
+  const text = 'Text\n[[বিষয়শ্রেণী:ক]]\n[[category:b_c|Key]]\n[[ বিষয়শ্রেণি : d ]]\n[[:Category:Link]]\n<!-- [[Category:Hidden]] -->';
+  const links = parseCategories(syn, text);
+  assert.deepEqual(links.map((l) => [l.name, l.sortkey]), [['ক', null], ['B c', 'Key'], ['D', null]]);
+});
+
+test('normalizes input with or without prefix', () => {
+  assert.equal(normCat(syn, 'Category:foo_bar'), 'Foo bar');
+  assert.equal(normCat(syn, '[[বিষয়শ্রেণী:x|y]]'), 'X');
+  assert.equal(normCat(syn, 'plain'), 'Plain');
+});
+
+test('adds after the last category line', () => {
+  const text = 'Body\n\n[[Category:A]]\n[[Category:B|k]]\n{{Stub}}';
+  const r = applyCatOps(syn, text, [{ op: 'add', name: 'C' }, { op: 'add', name: 'a' }]);
+  assert.equal(r.text, 'Body\n\n[[Category:A]]\n[[Category:B|k]]\n[[বিষয়শ্রেণী:C]]\n{{Stub}}');
+  assert.equal(r.applied.length, 1);
+  assert.equal(r.skipped.length, 1);
+});
+
+test('adds at the end when there are no categories', () => {
+  assert.equal(applyCatOps(syn, 'Body\n', [{ op: 'add', name: 'X', sortkey: 'k' }]).text, 'Body\n\n[[বিষয়শ্রেণী:X|k]]');
+});
+
+test('removes whole lines and inline links', () => {
+  const text = 'Body [[Category:Inline]] end\n[[Category:A]]\n[[Category:B]]';
+  const r = applyCatOps(syn, text, [{ op: 'remove', name: 'A' }, { op: 'remove', name: 'Inline' }, { op: 'remove', name: 'Nope' }]);
+  assert.equal(r.text, 'Body  end\n[[Category:B]]');
+  assert.equal(r.skipped.length, 1);
+});
+
+test('renames keeping prefix and sort key, merging duplicates', () => {
+  const text = '[[Category:A|key]]\n[[Category:B]]';
+  assert.equal(applyCatOps(syn, text, [{ op: 'rename', from: 'A', to: 'C' }]).text, '[[Category:C|key]]\n[[Category:B]]');
+  assert.equal(applyCatOps(syn, text, [{ op: 'rename', from: 'A', to: 'B' }]).text, '[[Category:B]]');
+});
+
+test('changes and clears sort keys', () => {
+  const text = '[[Category:A|old]]';
+  assert.equal(applyCatOps(syn, text, [{ op: 'sortkey', name: 'A', sortkey: 'new' }]).text, '[[Category:A|new]]');
+  assert.equal(applyCatOps(syn, text, [{ op: 'sortkey', name: 'A', sortkey: null }]).text, '[[Category:A]]');
+});

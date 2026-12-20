@@ -1,0 +1,27 @@
+{
+  "name": "wikiimporter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Link Fixer and Importer for any Wikimedia wiki: one site, two tools.",
+  "license": "MIT",
+  "engines": {
+    "node": "22.x || 24.x || 26.x"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @wi/shared -w @wi/db -w @wi/core && npm run build -w @wi/worker -w @wi/api -w @wi/web",
+    "start": "node packages/db/dist/deploy.js && node apps/api/dist/index.js",
+    "start:worker": "node apps/worker/dist/index.js",
+    "typecheck": "npm run build -w @wi/shared -w @wi/db -w @wi/core && npm run typecheck -w @wi/worker -w @wi/api -w @wi/web",
+    "test": "npm test -w @wi/core",
+    "db:status": "node packages/db/dist/deploy.js status"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "prisma@5.22.0": true
+  }
+}

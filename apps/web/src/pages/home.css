@@ -1,0 +1,12 @@
+.wi-hero { padding: 3rem 0 2rem; }
+.wi-hero-title { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 750; letter-spacing: -0.02em; margin: 0 0 .5rem; }
+.wi-hero-sub { font-size: 1.05rem; color: var(--z-fg-muted); margin: 0 0 1.25rem; max-width: 36rem; }
+.wi-home-tools { padding: 0 0 3rem; }
+.wi-app-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: .75rem; }
+.wi-app { position: relative; display: flex; align-items: center; gap: .9rem; padding: 1rem; border: 1px solid var(--z-border); border-radius: var(--z-radius); background: var(--z-surface); color: var(--z-fg); text-decoration: none; transition: border-color .15s, background-color .15s; }
+.wi-app:hover { border-color: var(--z-border-strong); background: var(--z-hover); color: var(--z-fg); text-decoration: none; }
+.wi-app-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: .9rem; background: var(--z-brand-soft); color: var(--z-brand); font-size: 1.5rem; }
+.wi-app-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.wi-app-name { font-weight: 650; }
+.wi-app-short { font-size: .875rem; color: var(--z-fg-muted); }
+.wi-app-badge { flex: none; margin-left: auto; align-self: flex-start; }

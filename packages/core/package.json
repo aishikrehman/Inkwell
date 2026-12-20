@@ -1,0 +1,22 @@
+{
+  "name": "@wi/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wiki-agnostic logic: site info, Wikidata lookups, wikitext rewriting and machine translation.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@wi/shared": "0.1.0",
+    "oauth-1.0a": "^2.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
