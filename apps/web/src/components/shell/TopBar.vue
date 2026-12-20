@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { CATEGORIES, TOOLS as REGISTRY, colorOf } from '@/lib/tools';
 import { boot, loginHref } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import DisplayMenu from './DisplayMenu.vue';
@@ -9,6 +11,15 @@ import { TOOLS, pathOf } from './nav';
 
 const route = useRoute();
 const tabs = [...TOOLS, { name: 'tools', path: pathOf('tools'), label: 'All tools', description: '', icon: 'apps' }];
+const colorFor = (name: string) => { const x = REGISTRY.find((r) => r.id === name); return x ? colorOf(x.category) : undefined; };
+const open = ref(false);
+const menu = ref<HTMLElement | null>(null);
+const groups = computed(() => CATEGORIES.map((c) => ({ ...c, tools: TOOLS.filter((x) => REGISTRY.find((r) => r.id === x.name)?.category === c.id) })).filter((g) => g.tools.length));
+watch(() => route.fullPath, () => { open.value = false; });
+const onDoc = (e: MouseEvent) => { if (open.value && menu.value && !menu.value.contains(e.target as Node)) open.value = false; };
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') open.value = false; };
+onMounted(() => { document.addEventListener('click', onDoc); document.addEventListener('keydown', onKey); });
+onBeforeUnmount(() => { document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onKey); });
 </script>
 
 <template>
@@ -38,11 +49,28 @@ const tabs = [...TOOLS, { name: 'tools', path: pathOf('tools'), label: 'All tool
   </header>
   <div class="z-navbar d-print-none">
     <div class="container-xl">
-      <nav class="wi-tabs" :aria-label="t('Tools')">
-        <router-link v-for="x in tabs" :key="x.path" :to="x.path" :class="['z-navlink', route.path === x.path ? 'active' : '']" :aria-current="route.path === x.path ? 'page' : undefined">
-          <i :class="`ti ti-${x.icon}`"></i><span>{{ t(x.label) }}</span>
-        </router-link>
-      </nav>
+      <div ref="menu" class="wi-navrow">
+        <button type="button" :class="['z-navlink wi-megabtn', open ? 'active' : '']" :aria-expanded="open" aria-haspopup="true" @click="open = !open">
+          <i class="ti ti-layout-grid"></i><span>{{ t('Tools') }}</span><i :class="`ti ti-chevron-${open ? 'up' : 'down'} wi-megachev`"></i>
+        </button>
+        <nav class="wi-tabs" :aria-label="t('Tools')">
+          <router-link v-for="x in tabs" :key="x.path" :to="x.path" :class="['z-navlink', route.path === x.path ? 'active' : '']" :aria-current="route.path === x.path ? 'page' : undefined">
+            <i :class="`ti ti-${x.icon} wm-text`" :data-wm="colorFor(x.name)"></i><span>{{ t(x.label) }}</span>
+          </router-link>
+        </nav>
+        <div v-if="open" class="wi-mega card" role="menu">
+          <div class="wi-mega-grid">
+            <section v-for="g in groups" :key="g.id" class="wi-mega-group" :data-wm="g.color">
+              <h3 class="wi-mega-h"><span class="wi-mega-dot"></span>{{ t(g.label) }}</h3>
+              <router-link v-for="x in g.tools" :key="x.path" :to="x.path" class="wi-mega-item" role="menuitem">
+                <span class="wi-mega-ico wm-tint"><i :class="`ti ti-${x.icon}`"></i></span>
+                <span class="wi-mega-txt"><b>{{ t(x.label) }}</b><small>{{ t(x.description) }}</small></span>
+              </router-link>
+            </section>
+          </div>
+          <router-link to="/tools" class="wi-mega-all"><i class="ti ti-apps me-1"></i>{{ t('All tools') }}<i class="ti ti-chevron-right ms-auto"></i></router-link>
+        </div>
+      </div>
     </div>
   </div>
 </template>

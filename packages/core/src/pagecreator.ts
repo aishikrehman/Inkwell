@@ -204,13 +204,14 @@ export async function writePage(site: SiteInfo, token: Token, w: WriteInput): Pr
   };
   if (w.mode === 'create') { params.text = w.text; params.createonly = true; }
   else if (w.mode === 'overwrite') { params.text = w.text; params.baserevid = w.baseRevid; }
-  else if (w.mode === 'append') params.appendtext = sep + w.text;
-  else params.prependtext = w.text + sep;
+  else if (w.mode === 'append') { params.appendtext = sep + w.text; params.nocreate = true; }
+  else { params.prependtext = w.text + sep; params.nocreate = true; }
   let d;
   try {
     d = await authedCall(site.api, params, token, true);
   } catch (e) {
     if (e instanceof WikiError && e.code === 'articleexists') return { title: w.title, revid: null, nochange: true, skipped: true, created: false };
+    if (e instanceof WikiError && e.code === 'missingtitle' && (w.mode === 'append' || w.mode === 'prepend')) return writePage(site, token, { ...w, mode: 'create' });
     throw e;
   }
   const e = d.edit || {};

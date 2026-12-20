@@ -36,3 +36,21 @@
 .badge.bg-blue-lt { background: color-mix(in srgb, var(--wm-blue) 12%, transparent) !important; color: var(--wm-blue) !important; }
 .badge.bg-green-lt { background: color-mix(in srgb, var(--wm-green) 12%, transparent) !important; color: var(--wm-green) !important; }
 .badge.bg-orange-lt, .badge.bg-red-lt { background: color-mix(in srgb, var(--wm-red) 12%, transparent) !important; color: var(--wm-red) !important; }
+
+.wi-navrow { position: relative; display: flex; align-items: stretch; min-width: 0; }
+.wi-navrow .wi-tabs { flex: 1; min-width: 0; }
+.wi-megabtn { flex: none; border: 0; background: transparent; font: inherit; cursor: pointer; margin-right: .25rem; border-right: 1px solid var(--z-border); border-radius: 0; }
+.wi-megachev { font-size: 14px !important; opacity: .6; }
+.wi-mega { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; margin-top: 1px; padding: 1rem; background: var(--z-bg, #fff); box-shadow: 0 12px 32px rgba(0,0,0,.14); max-height: calc(100vh - 140px); overflow: auto; }
+.wi-mega-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem 1.5rem; }
+.wi-mega-h { display: flex; align-items: center; gap: .45rem; margin: 0 0 .4rem; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--wm); }
+.wi-mega-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--wm); }
+.wi-mega-item { display: flex; gap: .6rem; align-items: flex-start; padding: .45rem .5rem; border-radius: .5rem; color: inherit; text-decoration: none; }
+.wi-mega-item:hover, .wi-mega-item:focus-visible { background: var(--z-hover); }
+.wi-mega-item.router-link-exact-active { background: color-mix(in srgb, var(--wm) 10%, transparent); }
+.wi-mega-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .55rem; font-size: 1.1rem; }
+.wi-mega-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.wi-mega-txt b { font-weight: 600; font-size: .9rem; }
+.wi-mega-txt small { color: var(--z-muted, #6b7280); font-size: .78rem; }
+.wi-mega-all { display: flex; align-items: center; margin-top: .75rem; padding: .6rem .5rem 0; border-top: 1px solid var(--z-border); color: var(--z-brand); text-decoration: none; font-weight: 600; }
+@media (max-width: 720px) { .wi-megabtn span { display: none; } .wi-mega { position: fixed; top: 104px; left: .5rem; right: .5rem; } .wi-mega-grid { grid-template-columns: 1fr; } }
