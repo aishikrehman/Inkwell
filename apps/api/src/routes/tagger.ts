@@ -4,8 +4,8 @@ import { logEdit } from '../edits';
 import { bad, body, names, revid, site, text, title, tokenOf } from '../http';
 
 const SUMMARY: Record<string, string> = {
-  en: 'Maintenance tags: {changes} (Wikimedia ToolKIT)',
-  bn: 'রক্ষণাবেক্ষণ ট্যাগ: {changes} (Wikimedia ToolKIT)',
+  en: 'Maintenance tags: {changes} · Wikimedia ToolKIT',
+  bn: 'রক্ষণাবেক্ষণ ট্যাগ: {changes} · Wikimedia ToolKIT',
 };
 
 function tagSummary(lang: string, changes: string, note: string): string {

@@ -5,7 +5,7 @@ import { logEdit } from '../edits';
 
 const WIKIDATA = 'wikidatawiki';
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const tag = (s: string) => `${s} (Wikimedia ToolKIT)`;
+const tag = (s: string) => `${s} · Wikimedia ToolKIT`;
 
 function qid(v: unknown, name = 'item'): string {
   const q = typeof v === 'string' ? normQid(v) : null;

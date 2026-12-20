@@ -12,7 +12,7 @@ function fileName(v: unknown, name: string): string {
 function usageSummary(oldName: string, newName: string, note: unknown): string {
   const extra = typeof note === 'string' ? note.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
   const base = `Replacing file [[:File:${oldName}]] with [[:File:${newName}]]`;
-  return `${extra ? `${base}: ${extra}` : base} (Wikimedia ToolKIT)`;
+  return `${extra ? `${base}: ${extra}` : base} · Wikimedia ToolKIT`;
 }
 
 export default async function fileusageRoutes(app: FastifyInstance) {

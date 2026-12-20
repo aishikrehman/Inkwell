@@ -3,7 +3,7 @@ import { applyRulesLimited, batchEditPage, edit, readRulesPage, RULE_PACKS, vali
 import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, tokenOf } from '../http';
 
-const SUFFIX = ' (Wikimedia ToolKIT)';
+const SUFFIX = ' · Wikimedia ToolKIT';
 const AUTO: Record<string, string> = { en: 'Batch edit: {rules}', bn: 'ব্যাচ সম্পাদনা: {rules}' };
 const MAX_TEXT = 2_000_000;
 

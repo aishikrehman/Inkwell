@@ -62,8 +62,8 @@ function givenContext(target: SiteInfo, v: unknown): PlanContext | null {
 }
 
 const SUMMARY: Record<string, string> = {
-  en: 'Batch file change: {changes} (Wikimedia ToolKIT)',
-  bn: 'একাধিক ফাইলে পরিবর্তন: {changes} (Wikimedia ToolKIT)',
+  en: 'Batch file change: {changes} · Wikimedia ToolKIT',
+  bn: 'একাধিক ফাইলে পরিবর্তন: {changes} · Wikimedia ToolKIT',
 };
 
 function fileSummary(lang: string, changes: string): string {

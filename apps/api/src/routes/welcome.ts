@@ -3,7 +3,7 @@ import { findCandidates, MAX_USERS, postWelcome, renderPreview, fullTitle, userI
 import { logEdit } from '../edits';
 import { bad, body, site, title, tokenOf } from '../http';
 
-const SUFFIX = ' (Wikimedia ToolKIT)';
+const SUFFIX = ' · Wikimedia ToolKIT';
 const AUTO: Record<string, string> = { en: 'Welcome!', bn: 'স্বাগতম!' };
 const MAX_TEMPLATE = 20_000;
 

@@ -11,7 +11,7 @@ const TYPES: { key: LogType; label: string; chip: 'success' | 'warning' | 'error
   { key: 'error', label: 'Errors', chip: 'error' },
   { key: 'info', label: 'Info', chip: 'notice' },
 ];
-const TAB_LABEL = { sync: 'Sync', edit: 'Edit page', bulk: 'Bulk' } as const;
+const TAB_LABEL = { sync: 'Sync', edit: 'Edit page', bulk: 'Bulk', browse: 'Browse category' } as const;
 const show = reactive<Record<LogType, boolean>>({ success: true, warn: true, error: true, info: true });
 const sort = ref<string>('new');
 const search = ref('');

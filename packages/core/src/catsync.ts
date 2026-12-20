@@ -1,6 +1,6 @@
 import type { MtEngine } from '@wi/shared';
 import { authedCall, csrfToken, setSitelink, type Token } from './auth';
-import { applyCatOps, catSyntax, DEFAULTSORT_FALLBACK, normCat, parseCategories, parseDefaultSort, setDefaultSort, sortCategories, topCategories, type CatOp, type MagicWord } from './categories';
+import { applyCatOps, catSyntax, DEFAULTSORT_FALLBACK, normCat, parseCategories, parseDefaultSort, removeTopCategories, setDefaultSort, sortCategories, topCategories, type CatOp, type CatSyntax, type MagicWord } from './categories';
 import { config } from './config';
 import { call, chunks, WikiError } from './http';
 import { resolve, sitelinks } from './resolve';
@@ -214,7 +214,6 @@ export async function createItem(token: Token, source: SiteInfo, target: SiteInf
   if (!id) throw new WikiError('wikidata', 'Wikidata did not return a new item.');
   return id;
 }
-
 export interface PageCategories {
   title: string;
   revid: number;
@@ -222,6 +221,8 @@ export interface PageCategories {
   inText: { name: string; sortkey: string | null }[];
   other: { name: string; hidden: boolean }[];
   missing: string[];
+  keptRed: string[];
+  redirects: Record<string, { to: string; kind: 'soft' | 'hard' }>;
   defaultsort: { word: string; key: string | null };
 }
 
@@ -234,34 +235,126 @@ export async function pageCategories(target: SiteInfo, title: string): Promise<P
   const text: string = rev?.slots?.main?.content ?? '';
   const links = parseCategories(syn, text);
   const names = new Set(links.map((l) => l.name));
-  const other = (p.categories || []).map((c: any) => ({ name: normCat(syn, c.title), hidden: c.hidden === true || c.hidden === '' })).filter((c: { name: string }) => !names.has(c.name));
-  const uniq = [...names];
-  const [have, word] = await Promise.all([
-    uniq.length ? categoriesExist(target, uniq) : Promise.resolve(new Set<string>()),
+  const own = new Set(topCategories(syn, text).map((l) => l.name));
+  const other: { name: string; hidden: boolean }[] = (p.categories || []).map((c: any) => ({ name: normCat(syn, c.title), hidden: c.hidden === true || c.hidden === '' })).filter((c: { name: string }) => !names.has(c.name));
+  const [status, word] = await Promise.all([
+    categoryStatus(target, [...names, ...other.filter((c) => !c.hidden).map((c) => c.name)]).catch(() => new Map<string, CatStatus>()),
     defaultSortWord(target).catch(() => DEFAULTSORT_FALLBACK),
   ]);
   const ds = parseDefaultSort(word, text)[0];
+  const red = (n: string) => status.get(n)?.exists === false;
+  const redirects: PageCategories['redirects'] = {};
+  for (const n of names) { const r = status.get(n)?.redirect; if (r) redirects[n] = r; }
   return {
     title: p.title, revid: rev?.revid || 0, text, inText: links.map((l) => ({ name: l.name, sortkey: l.sortkey })), other,
-    missing: uniq.filter((n) => !have.has(n)),
+    missing: [...own].filter(red),
+    keptRed: [...[...names].filter((n) => !own.has(n)), ...other.map((c) => c.name)].filter(red),
+    redirects,
     defaultsort: { word: ds?.word || word.aliases[0] || 'DEFAULTSORT:', key: ds ? ds.key : null },
   };
 }
 
-export async function suggestCategories(target: SiteInfo, prefix: string, limit = 15): Promise<{ name: string; exists: boolean }[]> {
+export interface CatStatus { name: string; exists: boolean; redirect: { to: string; kind: 'soft' | 'hard' } | null }
+
+const REDIRECT_ANCHOR = { site: 'enwiki', title: 'Template:Category redirect' };
+let redirectQid: Promise<string | null> | null = null;
+const redirectNames = new Map<string, { at: number; names: Promise<string[]> }>();
+
+async function loadRedirectTemplates(target: SiteInfo): Promise<string[]> {
+  redirectQid ||= call(config.wikidataApi, { action: 'wbgetentities', sites: REDIRECT_ANCHOR.site, titles: REDIRECT_ANCHOR.title, props: 'info' })
+    .then((d) => Object.keys(d.entities || {}).find((k) => /^Q\d+$/.test(k)) || null)
+    .catch(() => { redirectQid = null; return null; });
+  const qid = await redirectQid;
+  if (!qid) return [];
+  const local = (await sitelinks([qid], target.dbname)).get(qid);
+  if (!local) return [];
+  const d = await call(target.api, { action: 'query', titles: local, prop: 'redirects', rdnamespace: NS.template, rdlimit: 'max' });
+  const names = [local, ...(d.query?.pages?.[0]?.redirects || []).map((r: any) => r.title)];
+  return [...new Set(names.map((n) => splitTitle(target, n).rest))];
+}
+
+export function categoryRedirectTemplates(target: SiteInfo): Promise<string[]> {
+  const hit = redirectNames.get(target.dbname);
+  if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return hit.names;
+  const names = loadRedirectTemplates(target).catch(() => [] as string[]);
+  redirectNames.set(target.dbname, { at: Date.now(), names });
+  return names;
+}
+
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function softRedirectTarget(syn: CatSyntax, templates: string[], text: string): string | null {
+  if (!templates.length) return null;
+  const alts = templates.map((n) => {
+    const t = escRe(n).replace(/ /g, '[ _]+');
+    return `[${escRe(t[0].toUpperCase())}${escRe(t[0].toLowerCase())}]${t.slice(1)}`;
+  }).join('|');
+  const m = text.match(new RegExp(`\\{\\{\\s*(?:${alts})\\s*\\|([^{}]*)\\}\\}`, 'u'));
+  if (!m) return null;
+  const first = m[1].split('|').map((x) => x.trim()).find((x) => x && !/^[^=]+=/.test(x)) || m[1].split('|').map((x) => x.trim()).find((x) => /^1\s*=/.test(x))?.replace(/^1\s*=\s*/, '');
+  const name = first ? normCat(syn, first) : '';
+  return name || null;
+}
+
+export async function categoryStatus(target: SiteInfo, names: string[]): Promise<Map<string, CatStatus>> {
+  const syn = catSyntax(target);
+  const out = new Map<string, CatStatus>();
+  const list = [...new Set(names.map((n) => normCat(syn, n)).filter(Boolean))];
+  if (!list.length) return out;
+  const templates = await categoryRedirectTemplates(target);
+  for (const part of chunks(list)) {
+    const d = await call(target.api, { action: 'query', titles: part.map((n) => `${syn.prefix}:${n}`).join('|'), prop: 'revisions|info', rvprop: 'content', rvslots: 'main' });
+    const norm = new Map<string, string>((d.query?.normalized || []).map((x: any) => [x.to, x.from]));
+    for (const p of d.query?.pages || []) {
+      const name = normCat(syn, norm.get(p.title) || p.title);
+      if (p.missing || p.invalid) { out.set(name, { name, exists: false, redirect: null }); continue; }
+      const text: string = p.revisions?.[0]?.slots?.main?.content ?? '';
+      let redirect: CatStatus['redirect'] = null;
+      if (p.redirect) {
+        const m = text.match(/\[\[\s*:?([^\]|]+)/);
+        if (m) redirect = { to: normCat(syn, m[1]), kind: 'hard' };
+      } else {
+        const to = softRedirectTarget(syn, templates, text);
+        if (to && to !== name) redirect = { to, kind: 'soft' };
+      }
+      out.set(name, { name, exists: true, redirect });
+    }
+  }
+  return out;
+}
+
+export async function suggestCategories(target: SiteInfo, prefix: string, limit = 15): Promise<CatStatus[]> {
   const syn = catSyntax(target);
   const name = normCat(syn, prefix);
   if (!name) return [];
   const d = await call(target.api, { action: 'query', list: 'allpages', apnamespace: NS.category, apprefix: name, aplimit: limit });
-  const out = (d.query?.allpages || []).map((p: any) => ({ name: normCat(syn, p.title), exists: true }));
-  if (out.length < limit) {
-    const o = await call(target.api, { action: 'opensearch', search: `${syn.prefix}:${name}`, namespace: NS.category, limit, redirects: 'resolve' }).catch(() => null);
+  const found: string[] = (d.query?.allpages || []).map((p: any) => normCat(syn, p.title));
+  if (found.length < limit) {
+    const o = await call(target.api, { action: 'opensearch', search: `${syn.prefix}:${name}`, namespace: NS.category, limit, redirects: 'return' }).catch(() => null);
     for (const t of (Array.isArray(o) ? o[1] : []) as string[]) {
       const n = normCat(syn, t);
-      if (!out.some((x: { name: string }) => x.name === n)) out.push({ name: n, exists: true });
+      if (!found.includes(n)) found.push(n);
     }
   }
-  return out.slice(0, limit);
+  const names = [...new Set([name, ...found])].slice(0, limit + 1);
+  const status = await categoryStatus(target, names).catch(() => new Map<string, CatStatus>());
+  const list = names.map((n) => status.get(n) || { name: n, exists: n !== name, redirect: null });
+  return list.filter((s) => s.exists || s.name === name);
+}
+
+export async function categoryTree(target: SiteInfo, input: string, dir: 'sub' | 'parent'): Promise<{ category: string; items: CatStatus[] }> {
+  const syn = catSyntax(target);
+  const category = `${syn.prefix}:${normCat(syn, input)}`;
+  let names: string[] = [];
+  if (dir === 'sub') {
+    const d = await call(target.api, { action: 'query', list: 'categorymembers', cmtitle: category, cmtype: 'subcat', cmlimit: 200 });
+    names = (d.query?.categorymembers || []).map((m: any) => normCat(syn, m.title));
+  } else {
+    const d = await call(target.api, { action: 'query', titles: category, prop: 'categories', cllimit: 'max' });
+    names = (d.query?.pages?.[0]?.categories || []).map((c: any) => normCat(syn, c.title));
+  }
+  const status = names.length ? await categoryStatus(target, names).catch(() => new Map<string, CatStatus>()) : new Map<string, CatStatus>();
+  return { category, items: names.map((n) => status.get(n) || { name: n, exists: true, redirect: null }) };
 }
 
 export async function categoriesExist(target: SiteInfo, names: string[]): Promise<Set<string>> {
@@ -289,22 +382,28 @@ export function defaultSortWord(target: SiteInfo): Promise<MagicWord> {
   return word;
 }
 
-export interface TidyOptions { sort?: boolean; keepInPlace?: boolean; removeRed?: boolean; defaultsort?: string | null }
-export interface TidyResult { text: string; red: string[]; sorted: boolean; defaultsort: { from: string | null; to: string | null } | null }
+export interface TidyOptions { sort?: boolean; keepInPlace?: boolean; removeRed?: boolean; defaultsort?: string | null; below?: string[] }
+export interface TidyResult { text: string; red: string[]; keptRed?: string[]; sorted: boolean; defaultsort: { from: string | null; to: string | null } | null }
 
 export async function tidyCategories(target: SiteInfo, title: string, text: string, opts: TidyOptions): Promise<TidyResult> {
   const syn = catSyntax(target);
   let out = text;
   let red: string[] = [];
+  let keptRed: string[] = [];
   if (opts.removeRed) {
-    const names = [...new Set(topCategories(syn, out).map((l) => l.name))];
-    const have = names.length ? await categoriesExist(target, names) : new Set<string>();
-    red = names.filter((n) => !have.has(n));
-    if (red.length) out = applyCatOps(syn, out, red.map((name) => ({ op: 'remove' as const, name }))).text;
+    const own = [...new Set(topCategories(syn, out).map((l) => l.name))];
+    const inTemplates = parseCategories(syn, out).map((l) => l.name).filter((n) => !own.includes(n));
+    const d = await call(target.api, { action: 'query', titles: title, prop: 'categories', clprop: 'hidden', cllimit: 'max' }).catch(() => null);
+    const fromPage = ((d?.query?.pages?.[0]?.categories || []) as any[]).filter((c) => !(c.hidden === true || c.hidden === '')).map((c) => normCat(syn, c.title)).filter((n) => !own.includes(n));
+    const all = [...new Set([...own, ...inTemplates, ...fromPage])];
+    const have = all.length ? await categoriesExist(target, all) : new Set<string>();
+    red = own.filter((n) => !have.has(n));
+    keptRed = all.filter((n) => !own.includes(n) && !have.has(n));
+    if (red.length) out = removeTopCategories(syn, out, red);
   }
   let ds: TidyResult['defaultsort'] = null;
-  if (opts.defaultsort !== undefined) {
-    const word = await defaultSortWord(target);
+  const word = opts.defaultsort !== undefined || opts.sort ? await defaultSortWord(target).catch(() => DEFAULTSORT_FALLBACK) : null;
+  if (word && opts.defaultsort !== undefined) {
     const from = parseDefaultSort(word, out)[0]?.key ?? null;
     const r = setDefaultSort(syn, word, out, opts.defaultsort);
     if (r.changed) {
@@ -314,11 +413,11 @@ export async function tidyCategories(target: SiteInfo, title: string, text: stri
   }
   let sorted = false;
   if (opts.sort) {
-    const r = sortCategories(syn, out, { eponym: splitTitle(target, title).rest, lang: target.lang, keepInPlace: opts.keepInPlace });
+    const r = sortCategories(syn, out, { eponym: splitTitle(target, title).rest, lang: target.lang, keepInPlace: opts.keepInPlace, magic: word, below: opts.below });
     out = r.text;
     sorted = r.changed;
   }
-  return { text: out, red, sorted, defaultsort: ds };
+  return { text: out, red, keptRed, sorted, defaultsort: ds };
 }
 
 export type MemberType = 'page' | 'subcat' | 'file';

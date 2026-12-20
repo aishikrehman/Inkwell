@@ -300,7 +300,7 @@ const runBadge = (p: BsPlan): [string, string] | null => {
         <div class="card">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-settings me-1"></i>{{ t('Saving') }}</h3></div>
           <div class="card-body">
-            <ZField :label="t('Edit summary')" :help="t('Added after “Batch statements: N changes”. “(Wikimedia ToolKIT)” is added at the end.')">
+            <ZField :label="t('Edit summary')" :help="t('Added after “Batch statements: N changes”. “· Wikimedia ToolKIT” is added at the end.')">
               <input v-model="s.summary" class="form-control" maxlength="200" />
             </ZField>
             <div class="wi-two">

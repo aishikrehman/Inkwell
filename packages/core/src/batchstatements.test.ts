@@ -257,8 +257,8 @@ test('saveBsPlan posts wbeditentity (new=item or id+baserevid) and surfaces erro
 });
 
 test('bsSummary ends with the tool name', () => {
-  assert.equal(bsSummary(1, ''), 'Batch statements: 1 change (Wikimedia ToolKIT)');
-  assert.equal(bsSummary(3, ' fix  ', ['wrong class']), 'Batch statements: 3 changes; fix; wrong class (Wikimedia ToolKIT)');
+  assert.equal(bsSummary(1, ''), 'Batch statements: 1 change · Wikimedia ToolKIT');
+  assert.equal(bsSummary(3, ' fix  ', ['wrong class']), 'Batch statements: 3 changes; fix; wrong class · Wikimedia ToolKIT');
 });
 
 test('planSingle plans exactly one entity group', async () => {

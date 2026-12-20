@@ -41,7 +41,7 @@ function extra(v: unknown): string | undefined {
 
 function ocrSummary(engine: string, own: unknown): string {
   const note = typeof own === 'string' ? own.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-  return `${note || `OCR text (${engine}), not proofread`} (Wikimedia ToolKIT)`;
+  return `${note || `OCR text (${engine}), not proofread`} · Wikimedia ToolKIT`;
 }
 
 export default async function wsocrRoutes(app: FastifyInstance) {

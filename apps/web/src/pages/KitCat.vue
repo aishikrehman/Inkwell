@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import BrowseTab from '@/components/cat/BrowseTab.vue';
 import BulkTab from '@/components/cat/BulkTab.vue';
 import CatLog from '@/components/cat/CatLog.vue';
 import EditTab from '@/components/cat/EditTab.vue';
@@ -15,6 +16,7 @@ const TABS = [
   { name: 'sync', label: 'Sync', icon: 'refresh' },
   { name: 'edit', label: 'Edit page', icon: 'pencil' },
   { name: 'bulk', label: 'Bulk', icon: 'stack-2' },
+  { name: 'browse', label: 'Browse category', icon: 'list-search' },
 ];
 </script>
 
@@ -34,6 +36,7 @@ const TABS = [
         <div v-show="active === 'sync'" role="tabpanel"><SyncTab /></div>
         <div v-show="active === 'edit'" role="tabpanel"><EditTab /></div>
         <div v-show="active === 'bulk'" role="tabpanel"><BulkTab /></div>
+        <div v-show="active === 'browse'" role="tabpanel"><BrowseTab /></div>
       </div>
     </div>
     <div class="wi-side"><CatLog /></div>

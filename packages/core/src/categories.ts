@@ -124,7 +124,7 @@ export function applyCatOps(syn: CatSyntax, text: string, ops: CatOp[]): CatAppl
 
 export interface MagicWord { aliases: string[]; caseSensitive: boolean }
 export interface DefaultSort { key: string; word: string; start: number; end: number }
-export interface SortCatOptions { eponym?: string | null; lang?: string; keepInPlace?: boolean }
+export interface SortCatOptions { eponym?: string | null; lang?: string; keepInPlace?: boolean; magic?: MagicWord | null; below?: string[] }
 
 export const DEFAULTSORT_FALLBACK: MagicWord = { aliases: ['DEFAULTSORT:', 'DEFAULTSORTKEY:', 'DEFAULTCATEGORYSORT:'], caseSensitive: true };
 
@@ -139,7 +139,7 @@ function outsideTemplates(text: string): (i: number) => boolean {
   }
   depth[masked.length] = d;
   const hidden: [number, number][] = [];
-  for (const m of masked.matchAll(/<(includeonly|onlyinclude)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi)) hidden.push([m.index!, m.index! + m[0].length]);
+  for (const m of masked.matchAll(/<(includeonly|onlyinclude|noinclude)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi)) hidden.push([m.index!, m.index! + m[0].length]);
   return (i: number) => depth[i] === 0 && !hidden.some(([a, b]) => i >= a && i < b);
 }
 
@@ -156,30 +156,67 @@ function collator(lang?: string): Intl.Collator {
   }
 }
 
+function stripTail(s: string): string {
+  let out = s.replace(/<!--[\s\S]*?-->/g, '');
+  for (let prev = ''; prev !== out;) { prev = out; out = out.replace(/\{\{[^{}]*\}\}/g, ''); }
+  return out.replace(/\[\[[^\]:|]+:[^\]]*\]\]/g, '').trim();
+}
+
+function stubTemplates(text: string, below: string[]): number[] {
+  const ok = outsideTemplates(text);
+  const masked = mask(text);
+  const extra = new Set(below.map((n) => n.replace(/_/g, ' ').trim().toLowerCase()).filter(Boolean));
+  const out: number[] = [];
+  for (const m of masked.matchAll(/\{\{\s*([^{}|\n]+?)\s*(?=\||\}\})/g)) {
+    if (!ok(m.index!)) continue;
+    const name = m[1].replace(/_/g, ' ').replace(/^[^:]*:/, (p) => (/^\s*template\s*:/i.test(p) ? '' : p)).trim().toLowerCase();
+    if (/-stub$/.test(name) || extra.has(name)) out.push(m.index!);
+  }
+  return out;
+}
+
 export function sortCategories(syn: CatSyntax, text: string, opts: SortCatOptions = {}): { text: string; changed: boolean } {
   const links = topCategories(syn, text);
-  if (links.length < 2) return { text, changed: false };
+  if (!links.length) return { text, changed: false };
   const eponym = opts.eponym ? normCat(syn, opts.eponym) : '';
   const coll = collator(opts.lang);
-  const sorted = [...links].sort((a, b) => {
-    const ea = a.name === eponym ? 0 : 1;
-    const eb = b.name === eponym ? 0 : 1;
-    return ea - eb || coll.compare(a.name, b.name) || a.start - b.start;
-  });
-  let out = text;
+  const order = (a: CatLink, b: CatLink) => (a.name === eponym ? 0 : 1) - (b.name === eponym ? 0 : 1) || coll.compare(a.name, b.name) || a.start - b.start;
   if (opts.keepInPlace) {
+    const sorted = [...links].sort(order);
+    let out = text;
     for (let i = links.length - 1; i >= 0; i--) out = out.slice(0, links[i].start) + sorted[i].raw + out.slice(links[i].end);
-  } else {
-    const last = links[links.length - 1];
-    const mark = '\u0000kitcat\u0000';
-    out = out.slice(0, last.start) + mark + out.slice(last.end);
-    for (const l of links.slice(0, -1).reverse()) out = cut(out, l);
-    const at = out.indexOf(mark);
-    const before = out.slice(0, at);
-    const lineStart = before.lastIndexOf('\n') + 1;
-    const lead = before.slice(lineStart).trim() ? '\n' : '';
-    out = before + lead + sorted.map((l) => l.raw).join('\n') + out.slice(at + mark.length);
+    return { text: out, changed: out !== text };
   }
+  const unique = new Map<string, CatLink>();
+  for (const l of links) {
+    const had = unique.get(l.name);
+    if (!had || (had.sortkey === null && l.sortkey !== null)) unique.set(l.name, l);
+  }
+  const block = [...unique.values()].sort(order).map((l) => l.raw).join('\n');
+  const ok = outsideTemplates(text);
+  const ds = opts.magic ? parseDefaultSort(opts.magic, text).filter((d) => ok(d.start)).pop() : undefined;
+  const mark = '\u0000';
+  const anchor = ds ? ds.end : links[links.length - 1].end;
+  let out = text.slice(0, anchor) + mark + text.slice(anchor);
+  const from = links[0].start;
+  for (const l of topCategories(syn, out).reverse()) out = cut(out, l);
+  let at = out.indexOf(mark);
+  const stub = stubTemplates(out, opts.below || []).find((s) => s < at && !stripTail(out.slice(s, at).replace(mark, '')));
+  if (stub !== undefined) {
+    out = out.replace(/\n[ \t]*\u0000[ \t]*(?=\n|$)/, '').replace(mark, '');
+    const lineStart = out.lastIndexOf('\n', stub - 1) + 1;
+    out = out.slice(0, lineStart) + mark + '\n' + out.slice(lineStart);
+    at = lineStart;
+  }
+  const before = out.slice(0, at);
+  const after = out.slice(at + 1);
+  const lead = before.slice(before.lastIndexOf('\n') + 1).trim() ? '\n' : '';
+  const nl = after.indexOf('\n');
+  const tail = after.slice(0, nl === -1 ? after.length : nl).trim() ? '\n' : '';
+  const rest = tail ? after : after.replace(/^[ \t]*\n(?:[ \t]*\n)+/, '\n');
+  out = before + lead + block + tail + rest;
+  const start = Math.min(from, at);
+  out = out.slice(0, start) + out.slice(start).replace(/\n{3,}/g, '\n\n');
   return { text: out, changed: out !== text };
 }
 
@@ -218,4 +255,11 @@ export function setDefaultSort(syn: CatSyntax, m: MagicWord, text: string, key: 
   if (!cats.length) return { text: out.replace(/\s+$/, '') + (out.trim() ? '\n\n' : '') + line, changed: true };
   const lineStart = out.lastIndexOf('\n', cats[0].start - 1) + 1;
   return { text: out.slice(0, lineStart) + line + '\n' + out.slice(lineStart), changed: true };
+}
+
+export function removeTopCategories(syn: CatSyntax, text: string, names: string[]): string {
+  const drop = new Set(names.map((n) => normCat(syn, n)));
+  let out = text;
+  for (const l of topCategories(syn, text).filter((x) => drop.has(x.name)).reverse()) out = cut(out, l);
+  return out;
 }

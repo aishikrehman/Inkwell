@@ -7,7 +7,7 @@ import { toast } from '@/components/z/toast';
 import { diffUrl } from '@/lib/wikis';
 
 export type LogType = 'success' | 'warn' | 'error' | 'info';
-export type CatTab = 'sync' | 'edit' | 'bulk';
+export type CatTab = 'sync' | 'edit' | 'bulk' | 'browse';
 
 export interface LogEntry {
   id: number;
@@ -46,10 +46,23 @@ export interface CategoryAnalysis {
 }
 
 export interface PopulateResult { title: string; qid: string | null; sourceTitle: string | null; add: string[]; present: string[]; truncated: boolean }
-export interface Applied { title: string; revid: number; oldText: string; text: string; applied: CatOp[]; skipped: CatOp[] }
+export interface Applied { title: string; revid: number; oldText: string; text: string; applied: CatOp[]; skipped: CatOp[]; red?: string[]; keptRed?: string[]; sorted?: boolean; defaultsort?: { from: string | null; to: string | null } | null }
 export interface Saved { revid: number | null; nochange: boolean; title: string }
 export interface Created { revid: number | null; title: string; qid: string | null; wikidata: 'linked' | 'created' | 'failed'; wikidataError?: string }
-export interface PageCats { title: string; revid: number; text: string; inText: { name: string; sortkey: string | null }[]; other: { name: string; hidden: boolean }[] }
+export interface CatRedirect { to: string; kind: 'soft' | 'hard' }
+export interface CatStatus { name: string; exists: boolean; redirect: CatRedirect | null }
+export interface PageCats {
+  title: string;
+  revid: number;
+  text: string;
+  inText: { name: string; sortkey: string | null }[];
+  other: { name: string; hidden: boolean }[];
+  missing: string[];
+  keptRed: string[];
+  redirects: Record<string, CatRedirect>;
+  defaultsort: { word: string; key: string | null };
+}
+export interface Tidy { sort?: boolean; keepInPlace?: boolean; removeRed?: boolean; defaultsort?: string | null; below?: string[] }
 export interface Ns { id: number; name: string }
 
 export const catLog = ref<LogEntry[]>([]);
@@ -211,4 +224,99 @@ export function useShortcuts(map: Record<string, () => void>, active: () => bool
   };
   onMounted(() => window.addEventListener('keydown', onKey));
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+}
+
+export async function applyTidy(wiki: WikiRef, title: string, ops: CatOp[], tidy: Tidy | null, follow = false): Promise<Applied> {
+  return post<Applied>('/api/cat/apply', { wiki: wiki.dbname, title, ops, tidy, follow });
+}
+
+export async function saveCat(wiki: WikiRef, title: string, text: string, baseRevid: number, extra: { summary?: string; minor?: boolean; kind: string; detail: string; note?: string }): Promise<Saved> {
+  return post<Saved>('/api/cat/save', { wiki: wiki.dbname, title, text, baseRevid, changes: 1, ...extra });
+}
+
+export async function catStatus(wiki: WikiRef, names: string[]): Promise<Map<string, CatStatus>> {
+  if (!names.length) return new Map();
+  const r = await post<{ items: CatStatus[] }>('/api/cat/status', { wiki: wiki.dbname, names });
+  return new Map(r.items.map((i) => [i.name, i]));
+}
+
+export function useBelow(wiki: Ref<WikiRef | null>): Ref<string> {
+  const text = ref('');
+  const key = () => `wi-kitcat-below:${wiki.value?.dbname || ''}`;
+  watch(wiki, () => { text.value = readStore<string>(key(), ''); }, { immediate: true });
+  watch(text, (v) => { if (wiki.value) writeStore(key(), v); });
+  return text;
+}
+
+export function belowList(text: string): string[] {
+  return [...new Set(text.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
+}
+
+export interface PlanItem { title: string; revid: number; oldText: string; text: string; detail: string; notes: string[]; on: boolean; diff: string | null; state: 'ready' | 'saved' | 'unchanged' | 'error'; error?: string; add: string[]; remove: string[] }
+
+export function tidyDetail(prefix: string, a: Applied): string[] {
+  const out: string[] = [];
+  for (const r of a.red || []) out.push(`−${catLink(prefix, r)}`);
+  if (a.defaultsort) out.push(a.defaultsort.to === null ? `−DEFAULTSORT` : `DEFAULTSORT: ${a.defaultsort.to}`);
+  if (a.sorted) out.push('⇅');
+  return out;
+}
+
+export function opsDetail(prefix: string, ops: CatOp[]): string[] {
+  return ops.map((o) => {
+    if (o.op === 'add') return `+${catLink(prefix, o.name)}`;
+    if (o.op === 'remove') return `−${catLink(prefix, o.name)}`;
+    if (o.op === 'rename') return `${catLink(prefix, o.from)} → ${catLink(prefix, o.to)}`;
+    return `${catLink(prefix, o.name)} (${o.sortkey === null ? '−' : o.sortkey})`;
+  });
+}
+
+export function parseCommands(text: string): { ops: CatOp[]; bad: string[] } {
+  const ops: CatOp[] = [];
+  const bad: string[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const move = line.split(/\s*(?:→|->)\s*/);
+    if (move.length === 2 && move[0] && move[1]) { ops.push({ op: 'rename', from: move[0].replace(/^[+-]\s*/, ''), to: move[1] }); continue; }
+    if (move.length > 2) { bad.push(line); continue; }
+    const sign = line[0] === '+' || line[0] === '-' || line[0] === '−' ? line[0] : '';
+    const body = (sign ? line.slice(1) : line).trim();
+    const bar = body.indexOf('|');
+    const name = (bar === -1 ? body : body.slice(0, bar)).trim();
+    const key = bar === -1 ? null : body.slice(bar + 1).trim();
+    if (!name) { bad.push(line); continue; }
+    if (sign === '-' || sign === '−') ops.push({ op: 'remove', name });
+    else if (!sign && key !== null) ops.push({ op: 'sortkey', name, sortkey: key || null });
+    else ops.push({ op: 'add', name, sortkey: key || null });
+  }
+  return { ops, bad };
+}
+
+export async function buildPlan(wiki: WikiRef, titles: string[], ops: CatOp[], tidy: Tidy | null, batch: Batch, prefix: string, onItem: (i: PlanItem) => void): Promise<void> {
+  batch.begin(titles.length);
+  for (const title of titles) {
+    if (!(await batch.gate())) break;
+    batch.step(title);
+    try {
+      const ap = await applyTidy(wiki, title, ops, tidy);
+      const parts = [...opsDetail(prefix, ap.applied), ...tidyDetail(prefix, ap)];
+      const notes: string[] = [];
+      if (ap.keptRed?.length) notes.push(`keptRed:${ap.keptRed.join(', ')}`);
+      const changed = ap.text !== ap.oldText;
+      if (!changed) batch.count('unchanged');
+      if (changed) {
+        onItem({
+          title: ap.title, revid: ap.revid, oldText: ap.oldText, text: ap.text, detail: parts.join(', '), notes, on: true, diff: null, state: 'ready',
+          add: ap.applied.flatMap((o) => (o.op === 'add' ? [o.name] : o.op === 'rename' ? [o.to] : [])),
+          remove: [...ap.applied.flatMap((o) => (o.op === 'remove' ? [o.name] : o.op === 'rename' ? [o.from] : [])), ...(ap.red || [])],
+        });
+      }
+    } catch (e) {
+      batch.count('error');
+      onItem({ title, revid: 0, oldText: '', text: '', detail: '', notes: [], on: false, diff: null, state: 'error', error: e instanceof Error ? e.message : String(e), add: [], remove: [] });
+    }
+    batch.advance();
+  }
+  batch.end();
 }

@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  analyzeCategories, applyCatOps, browseCategory, categoryChanges, categoryPageText, catSyntax, createItem, edit, itemFor, linkToItem, localCategory, pageCategories,
+  analyzeCategories, applyCatOps, browseCategory, categoryChanges, categoryStatus, categoryTree, categoryPageText, catSyntax, createItem, edit, itemFor, linkToItem, localCategory, pageCategories,
   populateFromSource, readPage, sourceLink, suggestCategories, tidyCategories, watchPages, WikiError, type CatOp, type SiteInfo, type TidyOptions,
 } from '@wi/core';
 import { summary, type SummaryKind } from '@wi/shared';
-import { bad, body, engine, names, site, title, titles, tokenOf } from '../http';
+import { logEdit } from '../edits';
+import { bad, body, engine, names, revid, site, text, title, titles, tokenOf } from '../http';
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const count = (v: unknown): number => (Number.isInteger(Number(v)) && Number(v) >= 0 ? Number(v) : 0);
@@ -28,6 +29,7 @@ function tidy(v: unknown): TidyOptions | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   const out: TidyOptions = { sort: o.sort === true, keepInPlace: o.keepInPlace === true, removeRed: o.removeRed === true };
+  if (Array.isArray(o.below)) out.below = o.below.filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, 255)).filter(Boolean).slice(0, 50);
   if (o.defaultsort === null || typeof o.defaultsort === 'string') out.defaultsort = typeof o.defaultsort === 'string' ? o.defaultsort.slice(0, 255) : null;
   return out.sort || out.removeRed || out.defaultsort !== undefined ? out : null;
 }
@@ -110,8 +112,39 @@ export default async function kitcatRoutes(app: FastifyInstance) {
     const td = extra ? await tidyCategories(target, page.title, r.text, extra) : null;
     return {
       title: page.title, revid: page.revid, oldText: page.text, text: td ? td.text : r.text, applied: r.applied, skipped: r.skipped,
-      red: td?.red || [], sorted: td?.sorted || false, defaultsort: td?.defaultsort || null,
+      red: td?.red || [], keptRed: td?.keptRed || [], sorted: td?.sorted || false, defaultsort: td?.defaultsort || null,
     };
+  });
+
+  app.get('/api/cat/tree', async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const target = await site(q.wiki);
+    return categoryTree(target, title(q.category, 'category'), q.dir === 'parent' ? 'parent' : 'sub');
+  });
+
+  app.post('/api/cat/status', async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    return { items: [...(await categoryStatus(target, names(b.names, 100))).values()] };
+  });
+
+  app.post('/api/cat/save', { config: { login: true } }, async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    const t = title(b.title);
+    const content = text(b.text);
+    const given = str(b.summary, 500);
+    const token = await tokenOf(req);
+    const sum = given || (await catSummary(target, b)) || summary(target.lang, 'catedit', { changes: str(b.detail, 300) });
+    const r = await edit(target.api, token, { title: t, text: content, summary: sum, baseRevid: revid(b.baseRevid), minor: b.minor === true });
+    await logEdit(req, { tool: 'kitcat', wiki: target.dbname, title: r.title || t, revid: r.revid, summary: sum, changes: count(b.changes), nochange: r.nochange });
+    return { revid: r.revid, nochange: r.nochange, title: r.title || t };
+  });
+
+  app.post('/api/cat/summary', async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    return { summary: (await catSummary(target, b)) || '' };
   });
 
   app.get('/api/cat/browse', async (req) => {

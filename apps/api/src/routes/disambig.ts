@@ -3,7 +3,7 @@ import { analyzeDuplicates, applyLinkChoices, disambigLinkPages, disambigOptions
 import { logEdit } from '../edits';
 import { bad, body, names, revid, site, text, title, tokenOf } from '../http';
 
-const SUFFIX = ' (Wikimedia ToolKIT)';
+const SUFFIX = ' · Wikimedia ToolKIT';
 const AUTO: Record<string, { dab: string; dup: string; retarget: string; unlink: string }> = {
   en: { dab: 'Fixed links to disambiguation pages {dabs}: {parts}', dup: 'Removed {n} duplicate links', retarget: '{n} retargeted', unlink: '{n} unlinked' },
   bn: { dab: 'দ্ব্যর্থতা নিরসন পাতার সংযোগ ঠিক করা হয়েছে {dabs}: {parts}', dup: '{n}টি পুনরাবৃত্ত সংযোগ সরানো হয়েছে', retarget: '{n}টি পুনর্নির্দেশিত', unlink: '{n}টি সংযোগমুক্ত' },

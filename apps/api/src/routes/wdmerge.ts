@@ -18,7 +18,7 @@ function lang(v: unknown): string {
 }
 
 export function toolkitSummary(note: string): string {
-  return note ? `${note} (Wikimedia ToolKIT)` : '(Wikimedia ToolKIT)';
+  return note ? `${note} · Wikimedia ToolKIT` : 'Wikimedia ToolKIT';
 }
 
 export default async function wdmergeRoutes(app: FastifyInstance) {

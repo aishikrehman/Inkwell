@@ -3,7 +3,7 @@ import { diff, pageStates, parseBlocks, parseTable, placeholders, plannedText, r
 import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, titles, tokenOf } from '../http';
 
-const SUFFIX = ' (Wikimedia ToolKIT)';
+const SUFFIX = ' · Wikimedia ToolKIT';
 const MAX_INPUT = 6_000_000;
 const MAX_PAGE = 2_000_000;
 const AUTO: Record<WriteMode, Record<string, string>> = {

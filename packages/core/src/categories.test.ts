@@ -71,3 +71,11 @@ test('reads, changes, adds and removes DEFAULTSORT with local aliases', () => {
   assert.equal(setDefaultSort(syn, ds, 'Body\n{{DEFAULTSORT:K}}\n[[Category:A]]', null).text, 'Body\n[[Category:A]]');
   assert.equal(setDefaultSort(syn, ds, 'Body\n{{DEFAULTSORT:K}}', 'K').changed, false);
 });
+
+test('gathers misplaced categories after DEFAULTSORT, above stubs, without duplicates', () => {
+  const text = 'Intro [[Category:Mid]] text.\n\n{{DEFAULTSORT:Key}}\n[[Category:B]]\n\n\n[[Category:A]]\n{{Geo-stub}}\n[[Category:B|x]]\n{{Local box}}\n[[Category:C]]\n<!-- [[Category:Z]] -->';
+  const r = sortCategories(syn, text, { lang: 'en', magic: ds, below: ['local_box'] });
+  assert.equal(r.text, 'Intro  text.\n\n{{DEFAULTSORT:Key}}\n[[Category:A]]\n[[Category:B|x]]\n[[Category:C]]\n[[Category:Mid]]\n{{Geo-stub}}\n{{Local box}}\n<!-- [[Category:Z]] -->');
+  const stubFirst = sortCategories(syn, 'Body\n\n{{Foo-stub}}\n[[Category:B]]\n[[Category:A]]', { lang: 'en', magic: ds });
+  assert.equal(stubFirst.text, 'Body\n\n[[Category:A]]\n[[Category:B]]\n{{Foo-stub}}');
+});

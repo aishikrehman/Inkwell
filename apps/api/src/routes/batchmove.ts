@@ -3,7 +3,7 @@ import { checkMoves, movePage, parseMovePairs, moveRights, type MovePair } from 
 import { logEdit } from '../edits';
 import { bad, body, site, title, tokenOf } from '../http';
 
-const SUFFIX = ' (Wikimedia ToolKIT)';
+const SUFFIX = ' · Wikimedia ToolKIT';
 const MAX = 500;
 const AUTO: Record<string, string> = { en: 'Batch move', bn: 'একাধিক পাতা স্থানান্তর' };
 

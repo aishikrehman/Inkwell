@@ -4,8 +4,8 @@ import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, tokenOf } from '../http';
 
 const SUMMARY: Record<string, string> = {
-  en: 'Filled {n} bare references with citation templates (Wikimedia ToolKIT)',
-  bn: '{n}টি খালি ইউআরএল তথ্যসূত্র উদ্ধৃতি টেমপ্লেট দিয়ে পূরণ (Wikimedia ToolKIT)',
+  en: 'Filled {n} bare references with citation templates · Wikimedia ToolKIT',
+  bn: '{n}টি খালি ইউআরএল তথ্যসূত্র উদ্ধৃতি টেমপ্লেট দিয়ে পূরণ · Wikimedia ToolKIT',
 };
 
 function refSummary(lang: string, n: number, note: string): string {
