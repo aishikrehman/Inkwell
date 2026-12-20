@@ -56,3 +56,5 @@
 @media (max-width: 720px) { .wi-megabtn span { display: none; } .wi-mega { position: fixed; top: 104px; left: .5rem; right: .5rem; } .wi-mega-grid { grid-template-columns: 1fr; } }
 .wi-allbtn { flex: none; margin-left: .25rem; border-left: 1px solid var(--z-border); border-radius: 0; font-weight: 600; color: var(--z-brand); }
 @media (max-width: 720px) { .wi-allbtn span { display: none; } }
+.wi-navrow .z-navlink { padding: 0 .5rem; gap: .3rem; font-size: .84rem; }
+.wi-navrow .z-navlink .ti { font-size: 15px; }

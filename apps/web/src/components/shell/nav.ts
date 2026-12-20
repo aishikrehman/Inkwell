@@ -2,16 +2,25 @@ import { TOOLS as REGISTRY } from '@/lib/tools';
 
 export interface NavPage {
   name: string;
+  short?: string;
   path: string;
   label: string;
   description: string;
   icon: string;
 }
 
+const SHORT: Record<string, string> = {
+  linkfixer: 'Links', importer: 'Import', kitcat: 'kitCat', labels: 'Labels', tagger: 'Tags', reffill: 'Refs',
+  wdmerge: 'Merge', sitelinks: 'Sitelinks', filebatch: 'Files', wsindex: 'Index', batchedit: 'Batch edit',
+  disambig: 'Disambig', batchstatements: 'Statements', batchmove: 'Move', redirects: 'Redirects', drafts: 'Drafts',
+  pagecreator: 'Create', welcome: 'Welcome', wsocr: 'OCR', fileusage: 'File usage',
+};
+
 export const TOOLS: NavPage[] = REGISTRY.filter((x) => x.category !== 'lists').map((x) => ({
   name: x.id,
   path: x.path,
   label: x.id === 'kitcat' ? 'kitCat' : x.name,
+  short: SHORT[x.id],
   description: x.short,
   icon: x.icon,
 }));

@@ -55,8 +55,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDoc); document.r
           <i class="ti ti-layout-grid"></i><span>{{ t('Tools') }}</span><i :class="`ti ti-chevron-${open ? 'up' : 'down'} wi-megachev`"></i>
         </button>
         <nav class="wi-tabs" :aria-label="t('Tools')">
-          <router-link v-for="x in tabs" :key="x.path" :to="x.path" :class="['z-navlink', route.path === x.path ? 'active' : '']" :aria-current="route.path === x.path ? 'page' : undefined">
-            <i :class="`ti ti-${x.icon} wm-text`" :data-wm="colorFor(x.name)"></i><span>{{ t(x.label) }}</span>
+          <router-link v-for="x in tabs" :key="x.path" :to="x.path" :class="['z-navlink', route.path === x.path ? 'active' : '']" :aria-current="route.path === x.path ? 'page' : undefined" :title="t(x.label)">
+            <i :class="`ti ti-${x.icon} wm-text`" :data-wm="colorFor(x.name)"></i><span>{{ t(x.short || x.label) }}</span>
           </router-link>
         </nav>
         <router-link :to="allPath" :class="['z-navlink wi-allbtn', route.path === allPath ? 'active' : '']" :aria-current="route.path === allPath ? 'page' : undefined">
