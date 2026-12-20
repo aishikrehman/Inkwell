@@ -21,3 +21,4 @@ export * from './filebatch';
 export * from './wsindex';
 export * from './batchedit';
 export * from './disambig';
+export * from './batchstatements';

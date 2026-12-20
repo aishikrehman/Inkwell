@@ -1,7 +1,7 @@
 import { call, chunks, WikiError } from './http';
 import type { SiteInfo } from './sites';
 
-export interface ReportList { titles: string[]; cached: boolean; cachedAt: string | null }
+export interface RedirectReportList { titles: string[]; cached: boolean; cachedAt: string | null }
 
 export type RedirectStatus = 'fix' | 'single' | 'loop' | 'broken' | 'interwiki' | 'notredirect' | 'missing';
 
@@ -39,13 +39,13 @@ export function retargetText(text: string, to: string): string {
   return text.replace(REDIRECT, (_all, head: string, _old: string, tail: string) => `${head}${to}${tail}`);
 }
 
-export function tagText(text: string, tag: string, where: 'top' | 'bottom'): string {
+export function tagRedirectText(text: string, tag: string, where: 'top' | 'bottom'): string {
   const t = tag.trim();
   const wiki = /^\{\{[\s\S]*\}\}$/.test(t) ? t : `{{${t}}}`;
   return where === 'bottom' ? `${text.replace(/\s+$/, '')}\n${wiki}\n` : `${wiki}\n${text}`;
 }
 
-export async function reportPage(site: SiteInfo, page: 'DoubleRedirects' | 'BrokenRedirects', limit = 500): Promise<ReportList> {
+export async function redirectReport(site: SiteInfo, page: 'DoubleRedirects' | 'BrokenRedirects', limit = 500): Promise<RedirectReportList> {
   const titles: string[] = [];
   let cont: Record<string, string> = {};
   let cached = false;
@@ -132,7 +132,7 @@ export async function resolveRedirects(site: SiteInfo, titles: string[]): Promis
   });
 }
 
-export async function pageExists(site: SiteInfo, title: string): Promise<{ title: string; exists: boolean; redirect: boolean }> {
+export async function retargetCheck(site: SiteInfo, title: string): Promise<{ title: string; exists: boolean; redirect: boolean }> {
   const d = await call(site.api, { action: 'query', prop: 'info', titles: splitFragment(title).page });
   const p = d.query?.pages?.[0];
   if (!p || p.invalid !== undefined) throw new WikiError('invalidtitle', `Bad title: ${title}`);

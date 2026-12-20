@@ -134,13 +134,13 @@ const keyOf = (s: string) => s.trim().toLowerCase();
 
 export function placeholders(template: string): string[] {
   const out = new Set<string>();
-  for (const m of String(template || '').matchAll(/(?<!\{)\{([^{}\n|]{1,80})\}(?!\})/g)) out.add(m[1].trim());
+  for (const m of String(template || '').matchAll(/(?<!\{)\{([^{}\n|]{1,80})\}/g)) out.add(m[1].trim());
   return [...out];
 }
 
 export function fillTemplate(template: string, values: Record<string, string>): string {
   const map = new Map(Object.entries(values).map(([k, v]) => [keyOf(k), v]));
-  return String(template || '').replace(/(?<!\{)\{([^{}\n|]{1,80})\}(?!\})/g, (m, name: string) => {
+  return String(template || '').replace(/(?<!\{)\{([^{}\n|]{1,80})\}/g, (m, name: string) => {
     const v = map.get(keyOf(name));
     return v === undefined ? m : v;
   });

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { prisma } from '@wi/db';
 
-const TOOLS = new Set(['fixer', 'importer', 'kitcat', 'labels', 'tagger', 'reffill', 'wdmerge', 'sitelinks', 'filebatch', 'wsindex', 'batchedit', 'disambig']);
+const TOOLS = new Set(['fixer', 'importer', 'kitcat', 'labels', 'tagger', 'reffill', 'wdmerge', 'sitelinks', 'filebatch', 'wsindex', 'batchedit', 'disambig', 'batchstatements']);
 
 export async function logEdit(req: FastifyRequest, e: { tool: string; wiki: string; title: string; revid: number | null; summary: string; changes?: number; nochange?: boolean }) {
   const userId = req.session.userId;

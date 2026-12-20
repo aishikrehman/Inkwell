@@ -271,6 +271,21 @@ export const TOOLS: Tool[] = [
     needsLogin: true,
     features: ['Page count and metadata from the file', 'Index fields from the wiki\'s own settings', 'Pagelist builder with live preview', 'Transclusion and proofreading gap check'],
   },
+  {
+    id: 'batchstatements',
+    name: 'Batch statements',
+    short: 'Runs QuickStatements-style commands on Wikidata',
+    description: 'Takes QuickStatements V1 or CSV commands, checks them, shows every planned change per item and saves them with pause and stop.',
+    path: '/tool/batchstatements',
+    icon: 'list-check',
+    category: 'wikidata',
+    projects: ['wikidata', 'lexemes'],
+    tags: ['wikidata', 'quickstatements', 'statements', 'batch', 'csv', 'claims'],
+    added: '2026-12-21',
+    status: 'new',
+    needsLogin: true,
+    features: ['QuickStatements V1 and CSV syntax', 'Checks values against property types', 'Skips statements that already exist', 'One edit per item, with pause and stop'],
+  },
 ];
 
 export function toolById(id: string): Tool | undefined {

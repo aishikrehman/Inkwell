@@ -3,7 +3,7 @@ import { authedCall, csrfToken, type Token } from './auth';
 import type { SiteInfo } from './sites';
 
 export interface MovePair { from: string; to: string }
-export interface PairParse { pairs: MovePair[]; bad: number[] }
+export interface MovePairParse { pairs: MovePair[]; bad: number[] }
 
 export type MoveStatus = 'ok' | 'overredirect' | 'missing' | 'exists' | 'same' | 'invalid' | 'duplicate';
 
@@ -21,9 +21,9 @@ export interface MoveCheck {
 export interface MoveInput { from: string; to: string; reason: string; noredirect?: boolean; movetalk?: boolean; movesubpages?: boolean; watch?: boolean }
 export interface MoveResult { from: string; to: string; talkFrom: string | null; talkTo: string | null; subpages: MovePair[]; redirect: boolean; errors: string[] }
 
-export interface UserRights { name: string; rights: string[]; canMove: boolean; canSuppress: boolean; canMoveSubpages: boolean }
+export interface MoveRights { name: string; rights: string[]; canMove: boolean; canSuppress: boolean; canMoveSubpages: boolean }
 
-export function parsePairs(text: string): PairParse {
+export function parseMovePairs(text: string): MovePairParse {
   const pairs: MovePair[] = [];
   const bad: number[] = [];
   String(text || '').split(/\r?\n/).forEach((raw, i) => {
@@ -39,7 +39,7 @@ export function parsePairs(text: string): PairParse {
   return { pairs, bad };
 }
 
-export async function userRights(api: string, token: Token): Promise<UserRights> {
+export async function moveRights(api: string, token: Token): Promise<MoveRights> {
   const d = await authedCall(api, { action: 'query', meta: 'userinfo', uiprop: 'rights' }, token);
   const u = d.query?.userinfo || {};
   const rights: string[] = Array.isArray(u.rights) ? u.rights : [];
@@ -50,7 +50,7 @@ interface PageState { title: string; exists: boolean; invalid: boolean; redirect
 
 const protOf = (list: any[] | undefined, types: string[]) => (list || []).filter((p) => types.includes(p.type)).map((p) => `${p.type}=${p.level}`);
 
-export async function pageStates(site: SiteInfo, titles: string[]): Promise<Map<string, PageState>> {
+export async function movePageStates(site: SiteInfo, titles: string[]): Promise<Map<string, PageState>> {
   const out = new Map<string, PageState>();
   for (const part of chunks([...new Set(titles)], 50)) {
     const d = await call(site.api, { action: 'query', prop: 'info', inprop: 'protection|talkid', titles: part.join('|') });
@@ -81,7 +81,7 @@ export async function pageStates(site: SiteInfo, titles: string[]): Promise<Map<
   return out;
 }
 
-export async function redirectTargets(site: SiteInfo, titles: string[]): Promise<Map<string, string>> {
+export async function redirectTargetsOf(site: SiteInfo, titles: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const part of chunks([...new Set(titles)], 50)) {
     const d = await call(site.api, { action: 'query', redirects: true, titles: part.join('|') });
@@ -91,8 +91,8 @@ export async function redirectTargets(site: SiteInfo, titles: string[]): Promise
 }
 
 export async function checkMoves(site: SiteInfo, pairs: MovePair[]): Promise<MoveCheck[]> {
-  const states = await pageStates(site, pairs.flatMap((p) => [p.from, p.to]));
-  const redirectTo = await redirectTargets(site, pairs.map((p) => states.get(p.to)).filter((s): s is PageState => !!s && s.exists && s.redirect).map((s) => s.title));
+  const states = await movePageStates(site, pairs.flatMap((p) => [p.from, p.to]));
+  const redirectTo = await redirectTargetsOf(site, pairs.map((p) => states.get(p.to)).filter((s): s is PageState => !!s && s.exists && s.redirect).map((s) => s.title));
   const seenTo = new Set<string>();
   return pairs.map(({ from, to }) => {
     const a = states.get(from)!;
@@ -108,7 +108,7 @@ export async function checkMoves(site: SiteInfo, pairs: MovePair[]): Promise<Mov
   });
 }
 
-export const movable = (s: MoveStatus) => s === 'ok' || s === 'overredirect';
+export const canMoveStatus = (s: MoveStatus) => s === 'ok' || s === 'overredirect';
 
 export async function movePage(api: string, token: Token, input: MoveInput): Promise<MoveResult> {
   const csrf = await csrfToken(api, token);

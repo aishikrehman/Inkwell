@@ -33,6 +33,7 @@ export const router = createRouter({
     { path: '/tool/linkfixer', name: 'fixer', component: Fixer, meta: { title: 'Link Fixer', kind: 'tool' } },
     { path: '/tool/importer', name: 'importer', component: Importer, meta: { title: 'Importer', kind: 'tool' } },
     { path: '/tool/kitcat', name: 'kitcat', component: lazy('./pages/KitCat.vue'), meta: { title: 'Category Management (kitCat)', kind: 'tool' } },
+    { path: '/tool/batchstatements', name: 'batchstatements', component: lazy('./pages/tools/BatchStatements.vue'), meta: { title: 'Batch statements', kind: 'tool', chooser: false } },
     { path: '/tool/disambig', name: 'disambig', component: lazy('./pages/tools/Disambig.vue'), meta: { title: 'Disambiguation fixer', kind: 'tool' } },
     { path: '/tool/batchedit', name: 'batchedit', component: lazy('./pages/tools/BatchEdit.vue'), meta: { title: 'Batch editor', kind: 'tool' } },
     { path: '/tool/wsindex', name: 'wsindex', component: lazy('./pages/tools/WsIndex.vue'), meta: { title: 'Wikisource Index wizard', kind: 'tool' } },

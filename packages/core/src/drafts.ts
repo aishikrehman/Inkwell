@@ -1,7 +1,7 @@
 import { call, WikiError } from './http';
 import { authedCall, csrfToken, type Token } from './auth';
 import { fullTitle, splitTitle, type SiteInfo } from './sites';
-import { pageStates } from './batchmove';
+import { movePageStates } from './batchmove';
 
 export interface DraftSpace { id: number; name: string; talk: number }
 
@@ -27,11 +27,11 @@ export function draftTitle(site: SiteInfo, space: DraftSpace, title: string): st
   return fullTitle(site, space.id, splitTitle(site, title).rest);
 }
 
-export function fillMessage(text: string, title: string, draft: string): string {
+export function fillDraftMessage(text: string, title: string, draft: string): string {
   return text.replace(/\$1/g, title).replace(/\$2/g, draft);
 }
 
-export async function firstEditor(site: SiteInfo, title: string): Promise<{ user: string | null; timestamp: string | null }> {
+export async function firstRevisionUser(site: SiteInfo, title: string): Promise<{ user: string | null; timestamp: string | null }> {
   const d = await call(site.api, { action: 'query', prop: 'revisions', rvprop: 'user|timestamp', rvdir: 'newer', rvlimit: 1, titles: title });
   const r = d.query?.pages?.[0]?.revisions?.[0];
   if (!r) return { user: null, timestamp: null };
@@ -54,7 +54,7 @@ export async function checkDrafts(site: SiteInfo, titles: string[]): Promise<Dra
   const space = draftSpace(site);
   if (!space) throw new WikiError('nodraft', 'This wiki has no Draft namespace.');
   const drafts = titles.map((t) => draftTitle(site, space, t));
-  const states = await pageStates(site, [...titles, ...drafts]);
+  const states = await movePageStates(site, [...titles, ...drafts]);
   const rows = titles.map((t, i): DraftCheck => {
     const a = states.get(t)!;
     const b = states.get(drafts[i])!;
@@ -67,18 +67,18 @@ export async function checkDrafts(site: SiteInfo, titles: string[]): Promise<Dra
     return row;
   });
   await pool(rows.filter((r) => r.status === 'ok'), 6, async (r) => {
-    const f = await firstEditor(site, r.title);
+    const f = await firstRevisionUser(site, r.title);
     r.creator = f.user;
     r.created = f.timestamp;
   });
   return rows;
 }
 
-export function talkPageOf(site: SiteInfo, user: string): string {
+export function userTalkTitle(site: SiteInfo, user: string): string {
   return fullTitle(site, 3, user);
 }
 
-export async function addSection(api: string, token: Token, title: string, heading: string, text: string, summary: string): Promise<{ revid: number | null; title: string }> {
+export async function addTalkSection(api: string, token: Token, title: string, heading: string, text: string, summary: string): Promise<{ revid: number | null; title: string }> {
   const csrf = await csrfToken(api, token);
   const d = await authedCall(api, {
     action: 'edit',
@@ -95,7 +95,7 @@ export async function addSection(api: string, token: Token, title: string, headi
   return { revid: e.newrevid ?? null, title: e.title || title };
 }
 
-export function withTemplate(text: string, template: string): string {
+export function draftWithTemplate(text: string, template: string): string {
   const t = template.trim();
   const wiki = /^\{\{[\s\S]*\}\}$/.test(t) ? t : `{{${t}}}`;
   return text.startsWith(wiki) ? text : `${wiki}\n${text}`;

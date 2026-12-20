@@ -804,3 +804,14 @@ export function bsSummary(changes: number, note: string, comments: string[] = []
   const extra = [note.replace(/\s+/g, ' ').trim(), ...comments.map((c) => c.replace(/\s+/g, ' ').trim())].filter(Boolean).join('; ').slice(0, 300);
   return `${extra ? `${base}; ${extra}` : base} (Wikimedia ToolKIT)`;
 }
+
+export async function planSingle(text: string): Promise<{ plan: BsPlan | null; errors: BsLineError[]; groups: number }> {
+  const parsed = parseBatch(text);
+  const checked = checkDatatypes(parsed, await propertyTypes(propertiesOf(parsed.commands)));
+  const { groups, errors } = groupCommands(checked.commands);
+  const all = [...checked.errors, ...errors];
+  if (groups.length !== 1) return { plan: null, errors: all, groups: groups.length };
+  const g = groups[0];
+  const states = g.id ? await loadEntityStates([g.id]) : null;
+  return { plan: planGroup(g, g.id ? states!.get(g.id) ?? null : null), errors: all, groups: 1 };
+}

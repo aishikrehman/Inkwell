@@ -15,6 +15,7 @@ import fixRoutes from './routes/fix';
 import importRoutes from './routes/importer';
 import runRoutes from './routes/runs';
 import kitcatRoutes from './routes/kitcat';
+import batchstatementsRoutes from './routes/batchstatements';
 import disambigRoutes from './routes/disambig';
 import batcheditRoutes from './routes/batchedit';
 import wsindexRoutes from './routes/wsindex';
@@ -85,6 +86,7 @@ export async function buildApp({ logger = true }: { logger?: boolean } = {}) {
   await app.register(editRoutes);
   await app.register(runRoutes);
   await app.register(kitcatRoutes);
+  await app.register(batchstatementsRoutes);
   await app.register(disambigRoutes);
   await app.register(batcheditRoutes);
   await app.register(wsindexRoutes);
