@@ -104,3 +104,15 @@
 .wi-cat > .ti { grid-row: 1 / 3; font-size: 1.75rem; }
 .wi-cat-name { font-weight: 600; }
 .wi-cat-n { font-size: .8rem; opacity: .8; }
+
+html:has(.wi-hero), body:has(.wi-hero) { overflow-x: clip; }
+.wi-hero { width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); border-radius: 0; }
+.wi-hero-slide { padding-left: max(4.5rem, calc((100vw - 1400px) / 2 + 4.5rem)); padding-right: max(4.5rem, calc((100vw - 1400px) / 2 + 4.5rem)); }
+.wi-hero-nav.is-prev { left: max(.9rem, calc((100vw - 1400px) / 2 + .9rem)); }
+.wi-hero-nav.is-next { right: max(.9rem, calc((100vw - 1400px) / 2 + .9rem)); }
+html.wi-wide .wi-hero-slide { padding-left: 5.75rem; padding-right: 5.75rem; }
+html.wi-wide .wi-hero-nav.is-prev { left: 2.15rem; }
+html.wi-wide .wi-hero-nav.is-next { right: 2.15rem; }
+@media (max-width: 767.98px) {
+  .wi-hero-slide, html.wi-wide .wi-hero-slide { padding: 1.5rem 1.25rem 2.5rem; }
+}
