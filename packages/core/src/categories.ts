@@ -220,17 +220,21 @@ export function sortCategories(syn: CatSyntax, text: string, opts: SortCatOption
   return { text: out, changed: out !== text };
 }
 
+export function magicNames(m: MagicWord): string[] {
+  return [...new Set(m.aliases.map((a) => a.replace(/:$/, '')).filter(Boolean))];
+}
+
 function magicRegex(m: MagicWord): RegExp {
-  const alts = [...m.aliases].sort((a, b) => b.length - a.length).map(esc).join('|');
-  return new RegExp(`\\{\\{\\s*(${alts})\\s*([^{}|]*?)\\s*(?:\\|[^{}]*)?\\}\\}`, m.caseSensitive ? 'gu' : 'giu');
+  const alts = magicNames(m).sort((a, b) => b.length - a.length).map(esc).join('|');
+  return new RegExp(`\\{\\{\\s*(${alts})\\s*:\\s*([^{}|]*?)\\s*(?:\\|[^{}]*)?\\}\\}`, m.caseSensitive ? 'gu' : 'giu');
 }
 
 export function parseDefaultSort(m: MagicWord, text: string): DefaultSort[] {
-  if (!m.aliases.length) return [];
+  if (!magicNames(m).length) return [];
   const masked = mask(text);
   return [...masked.matchAll(magicRegex(m))].map((x) => {
     const wordAt = x.index! + x[0].indexOf(x[1]);
-    let keyAt = wordAt + x[1].length;
+    let keyAt = masked.indexOf(':', wordAt + x[1].length) + 1;
     while (/\s/.test(masked[keyAt] || '')) keyAt++;
     return { word: text.slice(wordAt, wordAt + x[1].length), key: text.slice(keyAt, keyAt + x[2].length), start: x.index!, end: x.index! + x[0].length };
   });
@@ -247,10 +251,10 @@ export function setDefaultSort(syn: CatSyntax, m: MagicWord, text: string, key: 
   if (found.length) {
     for (const d of found.slice(1).reverse()) out = cut(out, d);
     const first = found[0];
-    out = out.slice(0, first.start) + `{{${first.word}${want}}}` + out.slice(first.end);
+    out = out.slice(0, first.start) + `{{${first.word}:${want}}}` + out.slice(first.end);
     return { text: out, changed: out !== text };
   }
-  const line = `{{${m.aliases[0] || 'DEFAULTSORT:'}${want}}}`;
+  const line = `{{${magicNames(m)[0] || 'DEFAULTSORT'}:${want}}}`;
   const cats = topCategories(syn, out);
   if (!cats.length) return { text: out.replace(/\s+$/, '') + (out.trim() ? '\n\n' : '') + line, changed: true };
   const lineStart = out.lastIndexOf('\n', cats[0].start - 1) + 1;

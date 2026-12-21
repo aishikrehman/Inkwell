@@ -1,6 +1,6 @@
 import type { MtEngine } from '@wi/shared';
 import { authedCall, csrfToken, setSitelink, type Token } from './auth';
-import { applyCatOps, catSyntax, DEFAULTSORT_FALLBACK, normCat, parseCategories, parseDefaultSort, removeTopCategories, setDefaultSort, sortCategories, topCategories, type CatOp, type CatSyntax, type MagicWord } from './categories';
+import { applyCatOps, catSyntax, DEFAULTSORT_FALLBACK, magicNames, normCat, parseCategories, parseDefaultSort, removeTopCategories, setDefaultSort, sortCategories, topCategories, type CatOp, type CatSyntax, type MagicWord } from './categories';
 import { config } from './config';
 import { call, chunks, WikiError } from './http';
 import { resolve, sitelinks } from './resolve';
@@ -250,7 +250,7 @@ export async function pageCategories(target: SiteInfo, title: string): Promise<P
     missing: [...own].filter(red),
     keptRed: [...[...names].filter((n) => !own.has(n)), ...other.map((c) => c.name)].filter(red),
     redirects,
-    defaultsort: { word: ds?.word || word.aliases[0] || 'DEFAULTSORT:', key: ds ? ds.key : null },
+    defaultsort: { word: ds?.word || magicNames(word)[0] || 'DEFAULTSORT', key: ds ? ds.key : null },
   };
 }
 

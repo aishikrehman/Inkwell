@@ -76,11 +76,19 @@ function keydown(e: KeyboardEvent) {
   else if (e.key === 'ArrowUp' && n) { e.preventDefault(); open.value = true; hi.value = (hi.value - 1 + n) % n; }
   else if (e.key === 'PageDown') { e.preventDefault(); void walk('sub'); }
   else if (e.key === 'PageUp') { e.preventDefault(); void walk('parent'); }
-  else if (e.key === 'Escape') { if (open.value) { e.preventDefault(); e.stopPropagation(); } open.value = false; }
+  else if (e.key === 'Escape') { if (open.value) { e.preventDefault(); e.stopPropagation(); } cancel(); }
   else if (e.key === 'Enter') {
     if (open.value && hi.value >= 0 && shown.value[hi.value]) { e.preventDefault(); choose(shown.value[hi.value]); }
+    cancel();
     setTimeout(() => emit('enter'), 0);
   } else if (e.key === 'Backspace' && !props.modelValue) emit('backspaceEmpty');
+}
+
+function cancel() {
+  if (timer) clearTimeout(timer);
+  seq++;
+  loading.value = false;
+  open.value = false;
 }
 
 function blur() {

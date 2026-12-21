@@ -60,10 +60,10 @@ test('sorts categories with the eponym first, gathered or in place', () => {
   assert.deepEqual(topCategories(syn, '<includeonly>[[Category:T]]</includeonly>[[Category:P]]').map((l) => l.name), ['P']);
 });
 
-const ds: MagicWord = { aliases: ['পাতাসাজাও:', 'DEFAULTSORT:', 'DEFAULTSORTKEY:'], caseSensitive: true };
+const ds: MagicWord = { aliases: ['পাতাসাজাও', 'DEFAULTSORT:', 'DEFAULTSORTKEY:'], caseSensitive: true };
 
 test('reads, changes, adds and removes DEFAULTSORT with local aliases', () => {
-  assert.deepEqual(parseDefaultSort(ds, 'x {{DEFAULTSORT: Smith, John }} y').map((d) => [d.word, d.key]), [['DEFAULTSORT:', 'Smith, John']]);
+  assert.deepEqual(parseDefaultSort(ds, 'x {{DEFAULTSORT: Smith, John }} y').map((d) => [d.word, d.key]), [['DEFAULTSORT', 'Smith, John']]);
   assert.equal(parseDefaultSort(ds, '{{defaultsort:x}}').length, 0);
   assert.equal(setDefaultSort(syn, ds, 'Body\n{{পাতাসাজাও:ক}}\n[[Category:A]]', 'খ').text, 'Body\n{{পাতাসাজাও:খ}}\n[[Category:A]]');
   assert.equal(setDefaultSort(syn, ds, 'Body\n\n[[Category:A]]', 'Key').text, 'Body\n\n{{পাতাসাজাও:Key}}\n[[Category:A]]');

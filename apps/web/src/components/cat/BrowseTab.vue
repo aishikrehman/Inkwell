@@ -115,7 +115,7 @@ function age(iso: string | null): { label: string; cls: string } {
   const days = (Date.now() - new Date(iso).getTime()) / DAY;
   const rtf = new Intl.RelativeTimeFormat(lang.value === 'bn' ? 'bn' : 'en', { numeric: 'auto', style: 'short' });
   const label = days < 1 ? rtf.format(-Math.round(days * 24), 'hour') : days < 60 ? rtf.format(-Math.round(days), 'day') : days < 730 ? rtf.format(-Math.round(days / 30.4), 'month') : rtf.format(-Math.round(days / 365), 'year');
-  return { label, cls: days < 30 ? 'bg-green-lt' : days < 365 ? 'bg-yellow-lt' : 'bg-red-lt' };
+  return { label, cls: days < 30 ? 'wi-age is-new' : days < 365 ? 'wi-age is-mid' : 'wi-age is-old' };
 }
 
 function wikiAction(title: string, action: string): string {
@@ -328,9 +328,11 @@ async function review() {
 .wi-cat-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0 0.25rem; font-size: 1.1rem; overflow-wrap: anywhere; }
 .wi-cat-red { color: var(--z-red) !important; }
 .wi-cat-grow { flex: 1 1 12rem; min-width: 0; }
-.wi-cat-limit { width: auto; flex: 0 0 auto; }
+.wi-cat-limit { flex: 0 0 6.5rem; width: 6.5rem; min-width: 0; max-width: 6.5rem; }
 .wi-cat-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; margin: 0.75rem 0; }
-.wi-cat-sortby { display: flex; gap: 0.25rem; }
+.wi-cat-sortby { display: flex; gap: 0.25rem; min-width: 0; }
+.wi-cat-sortby > .form-select { flex: 1 1 0; width: 0; min-width: 0; }
+.wi-cat-filters > .form-select, .wi-cat-filters > .form-control { width: 100%; min-width: 0; }
 .wi-cat-members { list-style: none; margin: 0 0 0.5rem; padding: 0; border: 1px solid var(--z-border); border-radius: 8px; max-height: 640px; overflow-y: auto; }
 .wi-cat-members > li { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--z-border); cursor: pointer; user-select: none; }
 .wi-cat-members > li:last-child { border-bottom: 0; }
@@ -341,6 +343,10 @@ async function review() {
 .wi-cat-m-desc { font-size: 0.875rem; overflow-wrap: anywhere; }
 .wi-cat-sk { font-size: 0.75rem; }
 .wi-cat-m-side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.15rem; flex: 0 0 auto; cursor: default; }
+.wi-age { font-weight: 600; }
+.wi-age.is-new { background: #dbf3ec !important; color: #14866d !important; }
+.wi-age.is-mid { background: #fef6e7 !important; color: #886425 !important; }
+.wi-age.is-old { background: #ffe9e5 !important; color: #bf3c2c !important; }
 .wi-cat-rc { margin: 1.25rem 0 0.5rem; }
 .wi-cat-rc > summary { cursor: pointer; color: var(--z-brand); margin-bottom: 0.5rem; }
 .wi-cat-rclist { list-style: none; padding: 0; margin: 0; }

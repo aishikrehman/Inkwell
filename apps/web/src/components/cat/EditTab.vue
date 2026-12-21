@@ -94,7 +94,7 @@ const detail = computed(() => {
   const p = prefix.value;
   const parts = opsDetail(p, ops.value);
   for (const r of redToRemove.value) parts.push(`−${catLink(p, r)}`);
-  if (dsValue.value !== undefined && page.value) parts.push(dsValue.value === null ? `−{{${page.value.defaultsort.word}}}` : `{{${page.value.defaultsort.word}${dsValue.value}}}`);
+  if (dsValue.value !== undefined && page.value) parts.push(dsValue.value === null ? `−{{${page.value.defaultsort.word}}}` : `{{${page.value.defaultsort.word}:${dsValue.value}}}`);
   if (sortCats.value) parts.push('⇅');
   return parts.join(', ');
 });
