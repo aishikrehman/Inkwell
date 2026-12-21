@@ -12,6 +12,26 @@ export async function logEdit(req: FastifyRequest, e: { tool: string; wiki: stri
 }
 
 export default async function editRoutes(app: FastifyInstance) {
+  let stats: { at: number; data: unknown } | null = null;
+  app.get('/api/stats/tools', async (req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300');
+    if (stats && Date.now() - stats.at < 300_000) return stats.data;
+    const [edits, users, wikis] = await Promise.all([
+      prisma.edit.groupBy({ by: ['tool'], _count: { _all: true }, _sum: { changes: true } }),
+      prisma.edit.groupBy({ by: ['tool', 'userId'] }),
+      prisma.edit.groupBy({ by: ['tool', 'wiki'] }),
+    ]);
+    const id = (tool: string) => (tool === 'fixer' ? 'linkfixer' : tool);
+    const tools: Record<string, { edits: number; changes: number; editors: number; wikis: number }> = {};
+    const row = (tool: string) => (tools[id(tool)] ||= { edits: 0, changes: 0, editors: 0, wikis: 0 });
+    for (const e of edits) { const r = row(e.tool); r.edits += e._count._all; r.changes += e._sum.changes || 0; }
+    for (const u of users) row(u.tool).editors++;
+    for (const w of wikis) row(w.tool).wikis++;
+    const data = { tools };
+    stats = { at: Date.now(), data };
+    return data;
+  });
+
   app.get('/api/myedits', { config: { login: true } }, async (req) => {
     const q = req.query as Record<string, string | undefined>;
     const limit = Math.min(500, Math.max(1, Number(q.limit) || 50));

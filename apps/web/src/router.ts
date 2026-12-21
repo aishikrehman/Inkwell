@@ -1,3 +1,5 @@
+import { toolByPath } from './lib/tools';
+import { noteVisit } from './lib/toolprefs';
 import { createRouter, createWebHistory, type RouteComponent } from 'vue-router';
 import Home from './pages/Home.vue';
 import Fixer from './pages/Fixer.vue';
@@ -57,4 +59,9 @@ export const router = createRouter({
     { path: '/wiki/Help\\:Contents', name: 'help', component: HelpContents, meta: { title: 'Help:Contents', kind: 'help' } },
     { path: '/:rest(.*)*', name: 'nosuchpage', component: NoSuchPage, meta: { title: 'No such special page', kind: 'special' } },
   ],
+});
+
+router.afterEach((to) => {
+  const tool = toolByPath(to.path);
+  if (tool) noteVisit(tool.id);
 });

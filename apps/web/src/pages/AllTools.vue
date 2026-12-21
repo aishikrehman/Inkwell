@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { t } from '../lib/i18n';
+import { lang, t } from '../lib/i18n';
+import { compact, loadToolStats, pinned, recent, togglePin, toolStats } from '../lib/toolprefs';
+import ToolDetails from '../components/alltools/ToolDetails.vue';
 import { CATEGORIES, PROJECTS, STATUSES, TOOLS, categoryLabel, colorOf, forProject, statusInfo, type ToolCategory } from '../lib/tools';
 import './alltools.css';
 
-type Sort = 'name' | 'name-desc' | 'newest' | 'category';
+type Sort = 'name' | 'name-desc' | 'newest' | 'category' | 'popular';
 type View = 'grid' | 'list';
 
 const VIEW_KEY = 'wi-alltools-view';
-const SORTS: Sort[] = ['name', 'name-desc', 'newest', 'category'];
+const SORTS: Sort[] = ['name', 'name-desc', 'newest', 'category', 'popular'];
+const FEATURED = ['wikiedit', 'linkfixer', 'kitcat', 'batchstatements', 'importer'];
 
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +48,7 @@ const statusItems = computed(() => [
 const sortItems = computed(() => [
   { value: 'name', label: t('Name (A–Z)') },
   { value: 'name-desc', label: t('Name (Z–A)') },
+  { value: 'popular', label: t('Most used') },
   { value: 'newest', label: t('Newest') },
   { value: 'category', label: t('Category') },
 ]);
@@ -79,11 +83,52 @@ const results = computed(() => {
   const order = (c: ToolCategory) => CATEGORIES.findIndex((x) => x.id === c);
   return [...list].sort((a, b) => {
     if (sort.value === 'name-desc') return name(b).localeCompare(name(a));
+    if (sort.value === 'popular') return used(b.id) - used(a.id) || name(a).localeCompare(name(b));
     if (sort.value === 'newest') return b.added.localeCompare(a.added) || name(a).localeCompare(name(b));
     if (sort.value === 'category') return order(a.category) - order(b.category) || name(a).localeCompare(name(b));
     return name(a).localeCompare(name(b));
   });
 });
+
+const used = (id: string) => toolStats.value[id]?.edits || 0;
+const byId = (ids: string[]) => ids.map((id) => TOOLS.find((x) => x.id === id)).filter((x): x is (typeof TOOLS)[number] => !!x);
+const filtering = computed(() => !!q.value.trim() || cats.value.length > 0 || project.value !== 'all' || status.value !== 'all');
+const featured = computed(() => byId(FEATURED));
+const shelves = computed(() => {
+  const out: { id: string; title: string; icon: string; tools: (typeof TOOLS)[number][]; more?: () => void }[] = [];
+  if (pinned.value.length) out.push({ id: 'pinned', title: t('Your pinned tools'), icon: 'pinned', tools: byId(pinned.value) });
+  if (recent.value.length) out.push({ id: 'recent', title: t('Recently opened'), icon: 'history', tools: byId(recent.value) });
+  const popular = [...TOOLS].filter((x) => used(x.id) > 0).sort((a, b) => used(b.id) - used(a.id)).slice(0, 12);
+  if (popular.length >= 3) out.push({ id: 'popular', title: t('Most used on ToolKIT'), icon: 'flame', tools: popular, more: () => { sort.value = 'popular'; jumpAll(); } });
+  out.push({ id: 'new', title: t('New on ToolKIT'), icon: 'sparkles', tools: [...TOOLS].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 12), more: () => { sort.value = 'newest'; jumpAll(); } });
+  return out;
+});
+const num = (n: number) => compact(n, lang.value);
+const CAT_ICON: Record<string, string> = { links: 'link', import: 'download', categories: 'category', lists: 'list-details', maintenance: 'tool', wikidata: 'database', editing: 'pencil', files: 'photo' };
+function pickCat(id: ToolCategory) { cats.value = [id]; jumpAll(); }
+function usage(id: string): string {
+  const s = toolStats.value[id];
+  if (!s || !s.edits) return '';
+  return s.wikis === 1 ? t('{edits} edits · 1 wiki', { edits: num(s.edits) }) : t('{edits} edits · {wikis} wikis', { edits: num(s.edits), wikis: num(s.wikis) });
+}
+
+const slide = ref(0);
+let timer: number | undefined;
+function step(d: number) { slide.value = (slide.value + d + featured.value.length) % featured.value.length; }
+function startAuto() { stopAuto(); timer = window.setInterval(() => step(1), 7000); }
+function stopAuto() { if (timer) window.clearInterval(timer); timer = undefined; }
+onMounted(() => { loadToolStats(); startAuto(); });
+onBeforeUnmount(stopAuto);
+
+function scrollShelf(e: Event, dir: number) {
+  const row = (e.currentTarget as HTMLElement).closest('.wi-shelf')?.querySelector('.wi-shelf-row');
+  row?.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' });
+}
+function jumpAll() { document.getElementById('wi-all')?.scrollIntoView({ behavior: 'smooth' }); }
+
+const detail = ref(str(route.query.tool));
+const detailTool = computed(() => TOOLS.find((x) => x.id === detail.value) || null);
+function show(id: string) { detail.value = id; }
 
 function toggleCat(id: ToolCategory): void {
   cats.value = cats.value.includes(id) ? cats.value.filter((c) => c !== id) : [...cats.value, id];
@@ -102,7 +147,7 @@ watch(view, (v) => {
   } catch {}
 });
 
-watch([q, cats, project, status, sort, view], () => {
+watch([q, cats, project, status, sort, view, detail], () => {
   const query: Record<string, string> = {};
   if (q.value.trim()) query.q = q.value.trim();
   if (cats.value.length) query.cat = cats.value.join(',');
@@ -110,6 +155,7 @@ watch([q, cats, project, status, sort, view], () => {
   if (status.value !== 'all') query.status = status.value;
   if (sort.value !== 'name') query.sort = sort.value;
   if (view.value !== 'grid') query.view = view.value;
+  if (detail.value) query.tool = detail.value;
   router.replace({ query });
 });
 
@@ -120,7 +166,28 @@ function open(path: string): void {
 
 <template>
   <div class="wi-tools">
-    <p class="text-secondary">{{ t('Every tool on this site, with filters to find the one you need.') }}</p>
+    <section v-if="!filtering && featured.length" class="wi-hero mb-4" :aria-label="t('Featured')" @mouseenter="stopAuto" @mouseleave="startAuto" @focusin="stopAuto">
+      <div class="wi-hero-track" :style="{ transform: `translateX(-${slide * 100}%)` }">
+        <article v-for="(f, i) in featured" :key="f.id" class="wi-hero-slide" :data-wm="colorOf(f.category)" :aria-hidden="i !== slide">
+          <div class="wi-hero-text">
+            <span class="wi-hero-kicker"><i class="ti ti-star"></i>{{ t('Featured') }} · {{ t(categoryLabel(f.category)) }}</span>
+            <h2 class="wi-hero-name">{{ t(f.name) }}</h2>
+            <p class="wi-hero-short">{{ t(f.description) }}</p>
+            <ul class="wi-hero-feat"><li v-for="x in f.features.slice(0, 3)" :key="x"><i class="ti ti-check"></i>{{ t(x) }}</li></ul>
+            <div class="d-flex gap-2 flex-wrap">
+              <router-link :to="f.path" class="btn wi-hero-go" :tabindex="i === slide ? 0 : -1">{{ t('Open') }}</router-link>
+              <button type="button" class="btn wi-hero-more" :tabindex="i === slide ? 0 : -1" @click="show(f.id)">{{ t('Details') }}</button>
+            </div>
+          </div>
+          <span class="wi-hero-art" aria-hidden="true"><i :class="`ti ti-${f.icon}`"></i></span>
+        </article>
+      </div>
+      <button type="button" class="wi-hero-nav is-prev" :aria-label="t('Previous')" @click="step(-1)"><i class="ti ti-chevron-left"></i></button>
+      <button type="button" class="wi-hero-nav is-next" :aria-label="t('Next')" @click="step(1)"><i class="ti ti-chevron-right"></i></button>
+      <div class="wi-hero-dots">
+        <button v-for="(f, i) in featured" :key="f.id" type="button" :class="{ 'is-on': i === slide }" :aria-label="t(f.name)" :aria-current="i === slide" @click="slide = i"></button>
+      </div>
+    </section>
 
     <div class="card mb-3">
       <div class="card-body wi-tools-bar">
@@ -151,7 +218,37 @@ function open(path: string): void {
       <button v-for="c in visibleCategories" :key="c.id" type="button" :class="['z-chip wm-chip', cats.includes(c.id) ? 'is-on' : '']" :data-wm="c.color" :aria-pressed="cats.includes(c.id)" @click="toggleCat(c.id)">{{ t(c.label) }} <b>{{ counts[c.id] }}</b></button>
     </div>
 
-    <p class="text-secondary small mb-2">{{ t('{n} tools', { n: results.length }) }}</p>
+    <template v-if="!filtering">
+      <section v-for="sh in shelves" :key="sh.id" class="wi-shelf mb-4">
+        <div class="wi-shelf-head">
+          <h2 class="wi-shelf-title"><i :class="`ti ti-${sh.icon}`"></i>{{ sh.title }}</h2>
+          <div class="d-flex align-items-center gap-1">
+            <button v-if="sh.more" type="button" class="btn btn-sm btn-ghost" @click="sh.more">{{ t('See all') }}<i class="ti ti-arrow-right ms-1"></i></button>
+            <button v-if="sh.tools.length > 6" type="button" class="btn btn-sm btn-icon btn-ghost d-none d-md-inline-flex" :aria-label="t('Previous')" @click="scrollShelf($event, -1)"><i class="ti ti-chevron-left"></i></button>
+            <button v-if="sh.tools.length > 6" type="button" class="btn btn-sm btn-icon btn-ghost d-none d-md-inline-flex" :aria-label="t('Next')" @click="scrollShelf($event, 1)"><i class="ti ti-chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="wi-shelf-row">
+          <button v-for="tool in sh.tools" :key="tool.id" type="button" class="wi-app" @click="show(tool.id)">
+            <span class="wi-app-ico wm-tint" :data-wm="colorOf(tool.category)" aria-hidden="true"><i :class="`ti ti-${tool.icon}`"></i></span>
+            <span class="wi-app-name">{{ t(tool.name) }}</span>
+            <span class="wi-app-sub">{{ usage(tool.id) || t(categoryLabel(tool.category)) }}</span>
+          </button>
+        </div>
+      </section>
+      <section class="mb-4">
+        <h2 class="wi-shelf-title mb-2"><i class="ti ti-category"></i>{{ t('Browse by category') }}</h2>
+        <div class="wi-cats">
+          <button v-for="c in visibleCategories" :key="c.id" type="button" class="wi-cat wm-tint" :data-wm="c.color" @click="pickCat(c.id)">
+            <i :class="`ti ti-${CAT_ICON[c.id] || 'folder'}`"></i>
+            <span class="wi-cat-name">{{ t(c.label) }}</span>
+            <span class="wi-cat-n">{{ t('{n} tools', { n: counts[c.id] }) }}</span>
+          </button>
+        </div>
+      </section>
+    </template>
+
+    <h2 id="wi-all" class="wi-shelf-title mb-2"><i class="ti ti-layout-grid"></i>{{ filtering ? t('{n} tools', { n: results.length }) : t('All tools') }}</h2>
 
     <div v-if="results.length" :class="['wi-tools-grid', `is-${view}`]">
       <div v-for="tool in results" :key="tool.id" class="card wi-tools-card">
@@ -159,7 +256,7 @@ function open(path: string): void {
           <span class="wi-tools-ico wm-tint" :data-wm="colorOf(tool.category)" aria-hidden="true"><i :class="`ti ti-${tool.icon}`"></i></span>
           <div class="wi-tools-main">
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <h2 class="card-title m-0"><router-link :to="tool.path" class="text-reset">{{ t(tool.name) }}</router-link></h2>
+              <h2 class="card-title m-0"><a :href="`?tool=${tool.id}`" class="text-reset" @click.prevent="show(tool.id)">{{ t(tool.name) }}</a></h2>
               <span :class="`badge bg-${statusInfo(tool.status).color}-lt`">{{ t(statusInfo(tool.status).label) }}</span>
             </div>
             <p class="text-secondary mb-1 mt-1">{{ t(tool.short) }}</p>
@@ -168,9 +265,14 @@ function open(path: string): void {
               <span class="wm-text" :data-wm="colorOf(tool.category)"><i class="ti ti-folder"></i>{{ t(categoryLabel(tool.category)) }}</span>
               <span><i class="ti ti-world"></i>{{ tool.projects.includes('any') ? t('Any wiki') : tool.projects.map((p) => t(PROJECTS.find((x) => x.id === p)?.label || p)).join(', ') }}</span>
               <span v-if="tool.needsLogin"><i class="ti ti-lock"></i>{{ t('Needs login') }}</span>
+              <span v-if="usage(tool.id)"><i class="ti ti-chart-bar"></i>{{ usage(tool.id) }}</span>
             </div>
           </div>
-          <button type="button" class="btn btn-primary wi-tools-open" @click="open(tool.path)">{{ t('Open') }}</button>
+          <div class="wi-tools-btns">
+            <button type="button" class="btn btn-primary" @click="open(tool.path)">{{ t('Open') }}</button>
+            <button type="button" :class="['btn btn-icon', pinned.includes(tool.id) ? 'active' : '']" :aria-pressed="pinned.includes(tool.id)" :aria-label="pinned.includes(tool.id) ? t('Unpin') : t('Pin')" :title="pinned.includes(tool.id) ? t('Unpin') : t('Pin')" @click="togglePin(tool.id)"><i :class="`ti ti-${pinned.includes(tool.id) ? 'pinned-filled' : 'pin'}`"></i></button>
+            <button type="button" class="btn btn-icon" :aria-label="t('Details')" :title="t('Details')" @click="show(tool.id)"><i class="ti ti-info-circle"></i></button>
+          </div>
         </div>
       </div>
     </div>
@@ -182,5 +284,6 @@ function open(path: string): void {
         <div class="empty-action"><button type="button" class="btn" @click="resetFilters"><i class="ti ti-filter-off me-1"></i>{{ t('Clear filters') }}</button></div>
       </div>
     </div>
+    <ToolDetails :tool="detailTool" @close="detail = ''" @open="show" />
   </div>
 </template>
