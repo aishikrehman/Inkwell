@@ -1,9 +1,10 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { applyRulesLimited, batchEditPage, edit, readRulesPage, RULE_PACKS, validateRules, WikiError, type Rule } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const AUTO: Record<string, string> = { en: 'Batch edit: {rules}', bn: 'ব্যাচ সম্পাদনা: {rules}' };
 const MAX_TEXT = 2_000_000;
 

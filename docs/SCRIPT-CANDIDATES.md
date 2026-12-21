@@ -1,4 +1,4 @@
-# User scripts and gadgets: candidates for Wikimedia ToolKIT
+# User scripts and gadgets: candidates for Inkwell
 
 Compiled 2026-12-21 from live pages: en.wikipedia `Wikipedia:User_scripts/Most_imported_scripts`, `Special:GadgetUsage` on enwiki, Commons, Wikidata, Meta, en.wiktionary, en.wikisource, en.wikivoyage, en.wikiquote, en.wikibooks; `Commons:Tools`, `Wikidata:Tools/User_scripts`, `Wikidata:Tools/Lexicographical_data`, `Wiktionary:User_scripts`, `Wikisource:Tools_and_scripts`. Descriptions are our own one-line summaries.
 
@@ -10,7 +10,7 @@ Gadget names come from GadgetUsage, which lists the same internal names as each 
 - **partly**: the editing core ports, but part of its value is in-page UI (inline buttons, hover)
 - **no**: pure reading/UI tweak of the wiki page (skins, clocks, popups, dark mode, toolbar)
 
-**Overlap** with existing ToolKIT tools: **LF** Link Fixer, **IMP** Importer, **KC** kitCat (CatSyncer + HotCat + Cat-a-lot), **PL** page lists (pywikibot-style generators).
+**Overlap** with existing Inkwell tools: **LF** Link Fixer, **IMP** Importer, **KC** kitCat (CatSyncer + HotCat + Cat-a-lot), **PL** page lists (pywikibot-style generators).
 
 ---
 

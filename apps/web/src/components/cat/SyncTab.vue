@@ -402,8 +402,6 @@ function act(e: Event, fn: (v: string) => void) {
 
 <template>
   <div class="wi-cat-sync">
-    <p class="wi-lead">{{ t('Gives local pages the categories their counterpart on the source wiki has, matched through Wikidata. It can also create missing categories and fill local categories from the source category.') }}</p>
-
     <ZSteps :step="step" class="wi-cat-steps" />
     <h3 class="wi-cat-h">{{ t('Pages') }}</h3>
     <PageListPicker :wiki="target" @add="addTitles" />
@@ -437,11 +435,11 @@ function act(e: Event, fn: (v: string) => void) {
       </ZField>
     </div>
     <ZField :label="t('Options')" :disabled="batch.state.running">
-      <label class="form-check"><input v-model="s.hidden" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Include hidden categories of the source page') }}</span></label>
-      <label class="form-check"><input v-model="s.remove" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove local categories that the source page does not have') }}</span></label>
+      <label class="form-check"><input v-model="s.hidden" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Include hidden categories of the source page')">{{ t('Include hidden categories') }}</span></label>
+      <label class="form-check"><input v-model="s.remove" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Remove local categories that the source page does not have')">{{ t('Remove extra categories') }}</span></label>
       <label class="form-check"><input v-model="s.follow" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Follow redirects') }}</span></label>
-      <label class="form-check"><input v-model="s.autoSave" class="form-check-input" type="checkbox" :disabled="!boot.user" /><span class="form-check-label">{{ t("Save automatically when there's nothing to review") }}<span v-if="!boot.user" class="form-hint d-block">{{ t('needs login') }}</span></span></label>
-      <label class="form-check"><input v-model="s.removeDone" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove finished pages from the list') }}</span></label>
+      <label class="form-check"><input v-model="s.autoSave" class="form-check-input" type="checkbox" :disabled="!boot.user" /><span class="form-check-label" :title="t(&quot;Save automatically when there's nothing to review&quot;)">{{ t('Save automatically') }}<span v-if="!boot.user" class="form-hint d-block">{{ t('needs login') }}</span></span></label>
+      <label class="form-check"><input v-model="s.removeDone" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove finished') }}</span></label>
     </ZField>
     <ZField v-if="doPopulate" :label="t('Namespaces to populate')" :disabled="batch.state.running">
       <div class="wi-cat-ns">
@@ -566,7 +564,6 @@ function act(e: Event, fn: (v: string) => void) {
         </template>
         <button type="button" class="btn btn-ghost-secondary" title="Alt+Shift+K" @click="skipReview"><i class="ti ti-x me-1"></i>{{ t('Skip') }}</button>
         <button type="button" class="btn btn-ghost-danger" @click="stopAll"><i class="ti ti-player-stop me-1"></i>{{ t('Stop') }}</button>
-        <span class="wi-hint">{{ t('Shortcuts: Alt+Shift+S save, Alt+Shift+K skip, Alt+Shift+P show changes') }}</span>
       </div>
       <LoginCard v-if="!boot.user" :what="t('Log in to save changes.')" />
     </section>

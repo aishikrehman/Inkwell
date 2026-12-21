@@ -146,19 +146,21 @@ export async function csrfToken(apiUrl: string, token: Token): Promise<string> {
   return d.query.tokens.csrftoken;
 }
 
-export interface EditInput { title: string; text: string; summary: string; baseRevid?: number; createOnly?: boolean; minor?: boolean }
+export interface EditInput { title: string; text?: string; summary: string; baseRevid?: number; createOnly?: boolean; minor?: boolean; undo?: number; undoAfter?: number }
 
 export async function edit(apiUrl: string, token: Token, input: EditInput): Promise<{ revid: number | null; nochange: boolean; title: string }> {
   const csrf = await csrfToken(apiUrl, token);
   const d = await authedCall(apiUrl, {
     action: 'edit',
     title: input.title,
-    text: input.text,
+    text: input.undo ? undefined : input.text ?? '',
+    undo: input.undo,
+    undoafter: input.undo ? input.undoAfter : undefined,
     summary: input.summary,
     minor: input.minor,
     createonly: input.createOnly,
     baserevid: input.baseRevid,
-    nocreate: input.baseRevid ? true : undefined,
+    nocreate: input.baseRevid || input.undo ? true : undefined,
     assert: 'user',
     token: csrf,
   }, token, true);

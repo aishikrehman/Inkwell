@@ -1,12 +1,20 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 const api = process.env.WI_API || 'http://127.0.0.1:5100';
 
+const rootEnv = loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', fileURLToPath(new URL('../..', import.meta.url)), 'WI_');
+const siteName = (process.env.WI_SITE_NAME || rootEnv.WI_SITE_NAME || 'Inkwell').trim();
+
 export default defineConfig({
+  define: {
+    __WI_SITE_NAME__: JSON.stringify(siteName),
+    __WI_SITE_URL__: JSON.stringify(process.env.WI_PUBLIC_URL || rootEnv.WI_PUBLIC_URL || ''),
+  },
   plugins: [
     vue(),
+    { name: 'wi-site-name', transformIndexHtml: (html: string) => html.replace(/%WI_SITE_NAME%/g, siteName) },
     {
       name: 'wi-login-callback',
       configureServer(server) {

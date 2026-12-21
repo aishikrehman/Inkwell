@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import {
   diff, isOcrEngine, isLangCode, MAX_OCR_PAGES, ocrPagesOfIndex, ocrPageStatus, pageImage, planOcrPage, proofreadConfig, rangeTitles, runOcr, saveOcrPage, splitTitle, WikiError, type SiteInfo,
@@ -41,7 +42,7 @@ function extra(v: unknown): string | undefined {
 
 function ocrSummary(engine: string, own: unknown): string {
   const note = typeof own === 'string' ? own.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-  return `${note || `OCR text (${engine}), not proofread`} · Wikimedia ToolKIT`;
+  return `${note || `OCR text (${engine}), not proofread`} · ${SITE_NAME}`;
 }
 
 export default async function wsocrRoutes(app: FastifyInstance) {

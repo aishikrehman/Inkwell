@@ -15,4 +15,4 @@
 - The table shows one field at a time (labels / descriptions / also known as). Empty cells are tinted, changed cells are yellow, invalid cells red; each suggested cell names where it came from.
 - Suggestions only fill empty cells: Wikipedia titles (brackets stripped), MinT translation of the source language's label or description (core `translateTexts`), and, only on request, copying a label (e.g. `mul` or `en`) to languages whose autonym is written in the same script as the label.
 - Saving re-reads the item, checks label ≠ description and length ≤ 250, then sends one `wbeditentity` with only the changed labels/descriptions and alias add/remove operations, with `baserevid`. Save all runs item by item with Pause/Stop and a delay; an error is shown on that item and the run goes on.
-- Edit summary: `Labels in many languages: N term changes (langs); note (Wikimedia ToolKIT)` (Wikibase adds its own automatic part).
+- Edit summary: `Labels in many languages: N term changes (langs); note (Inkwell)` (Wikibase adds its own automatic part).

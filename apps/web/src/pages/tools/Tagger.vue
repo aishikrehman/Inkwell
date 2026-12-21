@@ -212,7 +212,7 @@ const delayText = computed({
                 <input v-model="s.note" class="form-control" maxlength="200" :disabled="run.state.running" />
               </ZField>
             </div>
-            <label class="form-check"><input v-model="s.group" class="form-check-input" type="checkbox" :disabled="run.state.running || !set.multiple" /><span class="form-check-label">{{ t('Group two or more tags in the multiple issues template') }}</span></label>
+            <label class="form-check"><input v-model="s.group" class="form-check-input" type="checkbox" :disabled="run.state.running || !set.multiple" /><span class="form-check-label" :title="t('Group two or more tags in the multiple issues template')">{{ t('Group in multiple issues') }}</span></label>
           </div>
         </div>
 
@@ -230,7 +230,7 @@ const delayText = computed({
               <textarea v-model="paste" class="form-control" rows="3" spellcheck="false"></textarea>
             </ZField>
             <div class="wi-actions">
-              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add to the list') }}</button>
+              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add') }}</button>
               <button type="button" class="btn btn-ghost-danger" :disabled="!items.length || run.state.running" @click="items = []"><i class="ti ti-trash me-1"></i>{{ t('Clear') }}</button>
             </div>
             <div v-if="items.length" class="wi-tagger-list">
@@ -242,7 +242,7 @@ const delayText = computed({
               </ZField>
             </div>
             <label class="form-check"><input v-model="s.review" class="form-check-input" type="checkbox" :disabled="run.state.running" /><span class="form-check-label">{{ t('Review every change before saving') }}</span></label>
-            <label class="form-check"><input v-model="s.removeDone" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove finished pages from the list') }}</span></label>
+            <label class="form-check"><input v-model="s.removeDone" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove finished') }}</span></label>
             <div class="wi-actions">
               <button type="button" class="btn btn-primary" :disabled="!canRun" @click="start"><i class="ti ti-player-play me-1"></i>{{ t('Run on {n} pages', { n: chosen.length }) }}</button>
             </div>
@@ -299,14 +299,14 @@ const delayText = computed({
                   <button type="button" class="btn btn-primary" :disabled="!boot.user || saving || run.state.running" @click="saveChecked"><i class="ti ti-device-floppy me-1"></i>{{ saving ? t('Saving…') : t('Save') }}</button>
                 </div>
               </template>
-              <p v-else-if="hasOps" class="wi-hint">{{ t('Nothing to change: the tags are already there or missing.') }}</p>
+              <p v-else-if="hasOps" class="wi-hint">{{ t('Nothing to change.') }}</p>
             </template>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-list-details me-1"></i>{{ t('Log') }}</h3></div>
-          <div v-if="!log.length" class="card-body"><p class="wi-hint">{{ t('Edits will be listed here.') }}</p></div>
+          <div v-if="!log.length" class="card-body"><p class="wi-hint">{{ t('Nothing yet.') }}</p></div>
           <ul v-else class="list-group list-group-flush">
             <li v-for="l in log" :key="l.id" class="list-group-item wi-tagger-log">
               <i :class="l.type === 'success' ? 'ti ti-circle-check text-green' : l.type === 'error' ? 'ti ti-alert-circle text-red' : 'ti ti-info-circle text-secondary'"></i>

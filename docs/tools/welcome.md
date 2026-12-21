@@ -17,4 +17,4 @@ Finds new accounts and posts a welcome message on their user talk pages. Core: `
 - The message is the user's wikitext with `$username` replaced; `~~~~` is added when asked and missing. With a heading the page gets `== heading ==`.
 - `create` mode never touches an existing talk page: the server checks again and saves with `createonly`. `append` adds a new section (with heading) or appends the text.
 - Message, heading, summary and bad words are kept per wiki in localStorage (`wi-welcome:wiki:<dbname>`); other options in `wi-welcome:settings`. Review list with checkboxes, preview per user, confirmation, Pause/Stop and a delay between edits.
-- Edit summary defaults to "Welcome!" (bn "স্বাগতম!") + " (Wikimedia ToolKIT)".
+- Edit summary defaults to "Welcome!" (bn "স্বাগতম!") + " (Inkwell)".

@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { catSyntax, edit, fileInfo, fileTitle, normCat, planContext, planFiles, regexOf, subcategories, type FileAction, type PlanContext, type SiteInfo } from '@wi/core';
 import { logEdit } from '../edits';
@@ -62,8 +63,8 @@ function givenContext(target: SiteInfo, v: unknown): PlanContext | null {
 }
 
 const SUMMARY: Record<string, string> = {
-  en: 'Batch file change: {changes} · Wikimedia ToolKIT',
-  bn: 'একাধিক ফাইলে পরিবর্তন: {changes} · Wikimedia ToolKIT',
+  en: `Batch file change: {changes} · ${SITE_NAME}`,
+  bn: `একাধিক ফাইলে পরিবর্তন: {changes} · ${SITE_NAME}`,
 };
 
 function fileSummary(lang: string, changes: string): string {

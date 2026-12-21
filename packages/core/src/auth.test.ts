@@ -32,3 +32,25 @@ test('tampered, empty or foreign values unseal to null', () => {
   }
   assert.deepEqual(unseal(sealed), { v: 2, accessToken: 'abc' });
 });
+
+test('edit with undo sends undo instead of text', async () => {
+  const { stubFetch } = await import('./test/fake');
+  const { edit } = await import('./auth');
+  const api = 'https://xx.example.org/w/api.php';
+  const stub = stubFetch({
+    [api]: (p) => {
+      if (p.get('meta') === 'tokens') return { query: { tokens: { csrftoken: 'c+\\' } } };
+      assert.equal(p.get('undo'), '42');
+      assert.equal(p.get('text'), null);
+      assert.equal(p.get('nocreate'), '1');
+      return { edit: { result: 'Success', title: 'A', newrevid: 43 } };
+    },
+  });
+  try {
+    const r = await edit(api, { v: 2, accessToken: 'x', refreshToken: null, expiresAt: 0 }, { title: 'A', summary: 's', undo: 42 });
+    assert.equal(r.revid, 43);
+    assert.equal(r.nochange, false);
+  } finally {
+    stub.restore();
+  }
+});

@@ -238,6 +238,7 @@ function stop() {
   choose('skip');
 }
 
+const STATE_ICON: Record<string, string> = { pending: 'clock', saved: 'circle-check', nochange: 'equal', skipped: 'player-skip-forward', error: 'alert-circle' };
 const STATE_BADGE: Record<Item['state'], string> = { pending: 'bg-secondary-lt', saved: 'bg-green-lt', nochange: 'bg-blue-lt', skipped: 'bg-orange-lt', error: 'bg-red-lt' };
 const STATE_LABEL: Record<Item['state'], string> = { pending: 'Waiting', saved: 'Saved', nochange: 'No change', skipped: 'Skipped', error: 'Error' };
 const delay = computed({ get: () => String(s.delay), set: (v: string) => { s.delay = Math.max(0, Math.min(120, Number(v) || 0)); } });
@@ -252,12 +253,10 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
           <div class="card-header"><h3 class="card-title"><i class="ti ti-arrows-split me-1"></i>{{ t('What to fix') }}</h3></div>
           <div class="card-body">
             <ZField :disabled="run.state.running">
-              <label class="form-check"><input v-model="s.mode" class="form-check-input" type="radio" name="wi-dab-mode" value="dab" /><span class="form-check-label">{{ t('Links to disambiguation pages') }}</span></label>
-              <label class="form-check"><input v-model="s.mode" class="form-check-input" type="radio" name="wi-dab-mode" value="dup" /><span class="form-check-label">{{ t('Duplicate links (the same page linked more than once)') }}</span></label>
+              <label class="form-check"><input v-model="s.mode" class="form-check-input" type="radio" name="wi-dab-mode" value="dab" /><span class="form-check-label" :title="t('Finds links to pages the wiki marks as disambiguation pages (the Disambiguator extension) and lets you choose the right page from the links on each disambiguation page.')">{{ t('Links to disambiguation pages') }}</span></label>
+              <label class="form-check"><input v-model="s.mode" class="form-check-input" type="radio" name="wi-dab-mode" value="dup" /><span class="form-check-label" :title="t('Keeps the first link to each page in the main text and removes the link (not the text) from the repeats. Links in templates and references are left alone.')">{{ t('Duplicate links') }}</span></label>
             </ZField>
-            <p v-if="s.mode === 'dab'" class="wi-hint">{{ t('Finds links to pages the wiki marks as disambiguation pages (the Disambiguator extension) and lets you choose the right page from the links on each disambiguation page.') }}</p>
-            <template v-else>
-              <p class="wi-hint">{{ t('Keeps the first link to each page in the main text and removes the link (not the text) from the repeats. Links in templates and references are left alone.') }}</p>
+            <template v-if="s.mode === 'dup'">
               <label class="form-check wi-flush-top"><input v-model="s.perSection" class="form-check-input" type="checkbox" :disabled="run.state.running" /><span class="form-check-label">{{ t('Keep the first link in each section') }}</span></label>
               <label class="form-check"><input v-model="s.autoDup" class="form-check-input" type="checkbox" :disabled="run.state.running" /><span class="form-check-label">{{ t('Save automatically without review') }}</span></label>
             </template>
@@ -274,7 +273,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
               </div>
             </ZField>
             <div class="wi-actions">
-              <button type="button" class="btn" :disabled="!targetWiki || listBusy" @click="addReport"><i class="ti ti-report me-1"></i>{{ t('Add from Special:DisambiguationPageLinks') }}</button>
+              <button type="button" class="btn" :disabled="!targetWiki || listBusy" title="Special:DisambiguationPageLinks" @click="addReport"><i class="ti ti-report me-1"></i>{{ t('Add from the report') }}</button>
             </div>
             <p v-if="listErr" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ listErr }}</span></p>
             <PageListPicker :wiki="target" default-kind="backlinks" @add="addTitles($event)" @replace="addTitles($event, true)" />
@@ -282,14 +281,14 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
               <textarea v-model="paste" class="form-control" rows="3" spellcheck="false"></textarea>
             </ZField>
             <div class="wi-actions">
-              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add to the list') }}</button>
+              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add') }}</button>
               <button type="button" class="btn" :disabled="run.state.running || !items.length" @click="items = items.filter((i) => i.state === 'pending')">{{ t('Remove finished') }}</button>
               <button type="button" class="btn btn-ghost-danger" :disabled="run.state.running || !items.length" @click="items = []"><i class="ti ti-trash me-1"></i>{{ t('Clear') }}</button>
             </div>
             <ul v-if="items.length" class="list-group wi-dab-items">
               <li v-for="i in items" :key="i.title" class="list-group-item" :class="{ 'is-current': run.state.current === i.title }">
                 <span class="wi-grow wi-dab-title">{{ i.title }}</span>
-                <span class="badge" :class="STATE_BADGE[i.state]" :title="i.message">{{ t(STATE_LABEL[i.state]) }}</span>
+                <span class="badge" :class="STATE_BADGE[i.state]" :title="i.message"><i :class="`ti ti-${STATE_ICON[i.state]} me-1`"></i>{{ t(STATE_LABEL[i.state]) }}</span>
                 <button v-if="!run.state.running" type="button" class="btn btn-sm btn-icon btn-ghost-danger" :aria-label="t('Remove')" @click="items = items.filter((x) => x !== i)"><i class="ti ti-x"></i></button>
               </li>
             </ul>
@@ -321,7 +320,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
               <button type="button" class="btn btn-primary" :disabled="!canStart" @click="start"><i class="ti ti-player-play me-1"></i>{{ t('Start on {n} pages', { n: pending.length }) }}</button>
               <template v-if="run.state.running">
                 <button v-if="!run.state.paused" type="button" class="btn" @click="run.pause()"><i class="ti ti-player-pause me-1"></i>{{ t('Pause') }}</button>
-                <button v-else type="button" class="btn btn-primary" @click="run.resume()"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
+                <button v-else type="button" class="btn" @click="run.resume()"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
                 <button type="button" class="btn btn-outline-danger" :disabled="run.state.stopping" @click="stop"><i class="ti ti-player-stop me-1"></i>{{ t('Stop') }}</button>
               </template>
             </div>

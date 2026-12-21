@@ -16,4 +16,4 @@ Uses the shared target wiki chooser.
 - Broken redirects: Special:BrokenRedirects or a list; per row choose leave / point to another page (existence checked when typed) / tag for deletion with a template the user types (kept per wiki in localStorage, no built-in name), above or below the redirect line.
 - Saving re-reads the page, replaces only the link inside the `#…[[…]]` line (any language's magic word; categories and rcat templates stay), and saves with `baserevid`. Pause/Stop and delay (default 5 s).
 - Links through redirects: `prop=redirects` of the page, then `prop=linkshere` (no redirects) of those redirects; report only, copyable as `page<TAB>redirect`.
-- Summaries (en/bn, else en): "Fixed double redirect to [[X]]", "Fixed broken redirect to [[X]]", "Tagged broken redirect with {{T}}", plus the note and ` (Wikimedia ToolKIT)`.
+- Summaries (en/bn, else en): "Fixed double redirect to [[X]]", "Fixed broken redirect to [[X]]", "Tagged broken redirect with {{T}}", plus the note and ` (Inkwell)`.

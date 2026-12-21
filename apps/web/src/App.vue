@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SITE_NAME } from '@wi/shared';
 import { computed, onMounted, watchEffect } from 'vue';
 import { useRoute } from 'vue-router';
 import { boot, loginHref, loginNeeded } from '@/lib/api';
@@ -11,10 +12,11 @@ import SiteFooter from '@/components/shell/SiteFooter.vue';
 
 const route = useRoute();
 const kind = computed(() => route.meta.kind || 'special');
-const heading = computed(() => t(route.meta.title || 'Wikimedia ToolKIT'));
+const bare = computed(() => route.meta.bare === true);
+const heading = computed(() => t(route.meta.title || SITE_NAME));
 
 watchEffect(() => {
-  document.title = kind.value === 'main' ? 'Wikimedia ToolKIT' : `${heading.value} - Wikimedia ToolKIT`;
+  document.title = kind.value === 'main' ? SITE_NAME : `${heading.value} - ${SITE_NAME}`;
 });
 
 onMounted(() => {
@@ -24,6 +26,10 @@ onMounted(() => {
 </script>
 
 <template>
+  <main v-if="bare" id="content" class="wi-bare">
+    <router-view />
+  </main>
+  <template v-else>
   <a href="#content" class="visually-hidden-focusable skip-link">{{ t('Jump to content') }}</a>
   <TopBar />
   <main id="content" class="z-main">
@@ -52,4 +58,5 @@ onMounted(() => {
     </div>
   </main>
   <SiteFooter />
+  </template>
 </template>

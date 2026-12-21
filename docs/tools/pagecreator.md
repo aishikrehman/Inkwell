@@ -17,4 +17,4 @@ Creates many pages at once, like pywikibot's pagefromfile. Core: `packages/core/
 - Table: CSV/TSV/semicolon/pipe with quotes (`""` escapes) and a header row; delimiter found from the first line. `{column}` placeholders (case-insensitive) are filled per row; `{{…}}` and `{{{…}}}` are left alone. The title comes from a column or a title pattern.
 - Pages are checked against the wiki in chunks of 500 (`prop=info`). Create mode sends `createonly`; append/prepend use `appendtext`/`prependtext` with `nocreate` and fall back to creating when the page is missing; overwrite sends the whole text with `baserevid`.
 - The web page shows a table with existence status, a rendered preview (`/api/preview`), editable wikitext and a diff for existing pages; existing pages can be reviewed one by one (diff + Save/Skip) during the run. Overwrite needs a confirmation dialog. Pause/Stop and a delay between edits (default 5 s). Settings in `wi-pagecreator:settings`.
-- Edit summaries default to "Bulk page creator: …" in English or Bangla, always ending with " (Wikimedia ToolKIT)".
+- Edit summaries default to "Bulk page creator: …" in English or Bangla, always ending with " (Inkwell)".

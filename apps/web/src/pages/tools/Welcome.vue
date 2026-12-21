@@ -4,6 +4,7 @@ import { boot, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
 import { sleep } from '@/lib/settings';
 import { lines, readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { diffUrl, pageUrl, target, targetWiki } from '@/lib/wikis';
 import ZField from '@/components/z/ZField.vue';
 import ZFold from '@/components/z/ZFold.vue';
@@ -49,6 +50,7 @@ const SKIP_LABEL: Record<Exclude<Skip, null>, string> = {
 const STATE_BADGE: Record<State, string> = { pending: '', saved: 'bg-green-lt', skipped: 'bg-orange-lt', error: 'bg-red-lt' };
 const STATE_LABEL: Record<State, string> = { pending: '', saved: 'Welcomed', skipped: 'Skipped', error: 'Error' };
 
+usePrefill();
 const rows = ref<Row[]>([]);
 const loading = ref(false);
 const error = ref('');

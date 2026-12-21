@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue';
 import type { WikiRef } from '@wi/shared';
 import { get } from './api';
 import { readStore, writeStore } from './store';
+import { mergeNames, siteConfigOf } from './siteconfig';
 
 export const wikis = ref<WikiRef[]>([]);
 export const wikisError = ref('');
@@ -21,7 +22,9 @@ export const wikiByName = byName;
 export const extraText = ref('');
 watch(targetWiki, (w) => { extraText.value = w ? readStore<string>(`wi-extra:${w.dbname}`, '') : ''; }, { immediate: true });
 watch(extraText, (v) => { if (targetWiki.value) writeStore(`wi-extra:${targetWiki.value.dbname}`, v); });
-export const extraList = computed(() => [...new Set(extraText.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))]);
+export const userExtraList = computed(() => [...new Set(extraText.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))]);
+export const siteExtraList = computed(() => siteConfigOf(targetWiki.value?.dbname)?.redlinkTemplates || []);
+export const extraList = computed(() => mergeNames(siteExtraList.value, userExtraList.value));
 
 const WIKIS_CACHE = 'wi-wikis-v1';
 

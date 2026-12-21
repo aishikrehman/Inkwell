@@ -129,7 +129,7 @@ const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `$
 <template>
   <div class="wi-tool wi-wsindex">
     <p v-if="!targetWiki" class="wi-msg is-notice"><i class="ti ti-info-circle"></i><span>{{ t('Choose a Wikisource as the target wiki to start.') }}</span></p>
-    <p v-else-if="!isWikisource" class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('This tool is meant for Wikisource; the chosen wiki may not have ProofreadPage.') }}</span></p>
+    <p v-else-if="!isWikisource" class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('This wiki may not have ProofreadPage.') }}</span></p>
     <p v-if="configError" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ configError }}</span></p>
 
     <div class="card wi-tabs-card">
@@ -164,7 +164,7 @@ const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `$
                 <details v-if="metaRows.length" class="wi-more">
                   <summary>{{ t('File details ({n})', { n: metaRows.length }) }}</summary>
                   <table class="table card-table wi-ws-meta"><tbody><tr v-for="[k, v] in metaRows" :key="k"><th>{{ k }}</th><td>{{ v }}</td></tr></tbody></table>
-                  <button type="button" class="btn btn-sm" @click="useMetadata(true)"><i class="ti ti-arrow-down me-1"></i>{{ t('Fill title and author from these') }}</button>
+                  <button type="button" class="btn btn-sm" @click="useMetadata(true)"><i class="ti ti-arrow-down me-1"></i>{{ t('Fill title and author') }}</button>
                 </details>
               </section>
 
@@ -172,7 +172,7 @@ const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `$
                 <h3 class="wi-ws-h">{{ t('2. Index fields') }}</h3>
                 <p class="wi-hint">
                   <template v-if="config?.fieldsFrom">{{ t('Fields from {page}', { page: config.fieldsFrom }) }}</template>
-                  <template v-else-if="config">{{ t('This wiki has no index field configuration; a basic set is shown.') }}</template>
+                  <template v-else-if="config">{{ t('Basic fields') }}</template>
                   <template v-else-if="configLoading">{{ t('Loading…') }}</template>
                 </p>
                 <template v-for="f in fields" :key="f.key">
@@ -209,9 +209,8 @@ const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `$
                   </ZField>
                   <LoginCard v-if="!boot.user" :what="t('Log in to create the index.')" />
                   <div v-else class="wi-actions">
-                    <button type="button" class="btn btn-primary" :disabled="!canCreate" @click="create"><i class="ti ti-file-plus me-1"></i>{{ t('Create {title}', { title: indexTitle || t('index') }) }}</button>
+                    <button type="button" class="btn btn-primary" :disabled="!canCreate" :title="t('The page is only created if it does not exist yet.')" @click="create"><i class="ti ti-file-plus me-1"></i>{{ t('Create {title}', { title: indexTitle || t('index') }) }}</button>
                   </div>
-                  <p class="wi-hint">{{ t('The page is only created if it does not exist yet.') }}</p>
                   <p v-if="saveError" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ saveError }}</span></p>
                   <p v-if="created && targetWiki" class="wi-msg is-success"><i class="ti ti-circle-check"></i><span>
                     <a :href="pageUrl(targetWiki, created.title)" target="_blank" rel="noopener">{{ created.title }}</a> {{ t('created.') }}

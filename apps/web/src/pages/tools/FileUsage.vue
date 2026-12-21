@@ -24,8 +24,10 @@ const KEY = 'wi-settings:fileusage';
 const s = reactive<Settings>({ delay: 5, note: '', onlyContent: false, ...readStore<Partial<Settings>>(KEY, {}) });
 watch(s, (v) => writeStore(KEY, v), { deep: true });
 
+const props = defineProps<{ from?: string; to?: string }>();
 const oldInput = ref('');
 const newInput = ref('');
+watch(() => [props.from, props.to], ([a, b]) => { if (a) oldInput.value = a; if (b) newInput.value = b; }, { immediate: true });
 const files = ref<{ old: FileRef; new: FileRef } | null>(null);
 const groups = ref<Group[]>([]);
 const truncated = ref(false);
@@ -191,7 +193,7 @@ function swap() {
 
 <template>
   <div class="wi-tool wi-fileusage">
-    <p v-if="!targetWiki" class="wi-msg is-notice"><i class="ti ti-info-circle"></i><span>{{ t('Choose the wiki where the files are (Commons or a local wiki) as the target wiki.') }}</span></p>
+    <p v-if="!targetWiki" class="wi-msg is-notice"><i class="ti ti-info-circle"></i><span>{{ t('Choose the wiki where the files are.') }}</span></p>
     <div class="wi-split">
       <div class="wi-main">
         <div class="card" data-wm="blue">
@@ -206,7 +208,7 @@ function swap() {
             </ZField>
             <div class="wi-actions">
               <button type="button" class="btn" :disabled="!targetWiki || !oldInput.trim() || !newInput.trim() || busy" @click="check"><i class="ti ti-checks me-1"></i>{{ t('Check files') }}</button>
-              <button type="button" class="btn btn-primary" :disabled="!targetWiki || !oldInput.trim() || !newInput.trim() || busy" @click="find"><i class="ti ti-world-search me-1"></i>{{ t('Find usage on all wikis') }}</button>
+              <button type="button" class="btn btn-primary" :disabled="!targetWiki || !oldInput.trim() || !newInput.trim() || busy" @click="find"><i class="ti ti-world-search me-1"></i>{{ t('Find usage') }}</button>
             </div>
             <div v-if="step.checking || step.finding" class="progress progress-sm wi-progress" :aria-label="t('Loading…')"><div class="progress-bar progress-bar-indeterminate"></div></div>
             <p v-if="error" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ error }}</span></p>
@@ -232,12 +234,12 @@ function swap() {
         <div class="card" data-wm="green">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-adjustments me-2"></i>{{ t('Options') }}</h3></div>
           <div class="card-body">
-            <label class="form-check"><input v-model="s.onlyContent" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Pick only articles (main namespace) at first') }}</span></label>
+            <label class="form-check"><input v-model="s.onlyContent" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Pick only articles (main namespace) at first')">{{ t('Articles only') }}</span></label>
             <div class="wi-two">
               <ZField :label="t('Seconds between edits')"><input v-model.number="s.delay" class="form-control" type="number" min="0" max="120" /></ZField>
               <ZField :label="t('Note added to the summary')"><input v-model="s.note" class="form-control" maxlength="200" /></ZField>
             </div>
-            <p class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('Editing pages on many wikis needs care: each community has its own rules about bot-like edits. Check a few diffs on every wiki first, keep a delay, and only replace a file with a true equivalent.') }}</span></p>
+            <p class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('Each wiki has its own bot rules: check diffs, keep a delay, use only a true equivalent.') }}</span></p>
           </div>
         </div>
       </div>
@@ -292,7 +294,7 @@ function swap() {
             <span v-if="planStats.errors" class="badge bg-red-lt">{{ t('{n} with problems', { n: planStats.errors }) }}</span>
           </div>
           <div class="card-body">
-            <p v-if="planStats.none" class="wi-hint">{{ t('Some pages use the file through a template or another way the tool cannot change; edit those by hand.') }}</p>
+            <p v-if="planStats.none" class="wi-hint">{{ t('Some uses can only be changed by hand.') }}</p>
             <div class="wi-actions wi-flush-top">
               <button type="button" class="btn btn-sm" :disabled="batch.state.running" @click="setInclude(true)">{{ t('Include all') }}</button>
               <button type="button" class="btn btn-sm" :disabled="batch.state.running" @click="setInclude(false)">{{ t('Include none') }}</button>

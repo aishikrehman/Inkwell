@@ -3,11 +3,13 @@ import { ref, watch } from 'vue';
 import { boot } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import LoginCard from '@/components/LoginCard.vue';
 import CheckTab from '@/components/sitelinks/CheckTab.vue';
 import PagesTab from '@/components/sitelinks/PagesTab.vue';
 
-const active = ref(readStore<string>('wi-sitelinks-tab', 'pages'));
+const pre = usePrefill();
+const active = ref(pre.qid ? 'check' : pre.title ? 'pages' : readStore<string>('wi-sitelinks-tab', 'pages'));
 watch(active, (v) => writeStore('wi-sitelinks-tab', v));
 const TABS = [
   { name: 'pages', label: 'Pages', icon: 'link' },

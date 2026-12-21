@@ -17,8 +17,12 @@ export function pickLanguage(asked: string | undefined | null): string {
 }
 
 export function translator(code: string, dict: Dictionary) {
-  const locale = code === 'bn' ? 'bn-BD' : 'en-GB';
-  const number = new Intl.NumberFormat(locale);
+  let number: Intl.NumberFormat;
+  try {
+    number = new Intl.NumberFormat(code === 'bn' ? 'bn-BD' : code === 'en' ? 'en-GB' : code);
+  } catch {
+    number = new Intl.NumberFormat('en-GB');
+  }
   return (text: string, values?: Record<string, string | number> | null): string => {
     let out = Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
     if (values) {

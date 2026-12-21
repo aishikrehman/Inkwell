@@ -1,9 +1,10 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { checkMoves, movePage, parseMovePairs, moveRights, type MovePair } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, site, title, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const MAX = 500;
 const AUTO: Record<string, string> = { en: 'Batch move', bn: 'একাধিক পাতা স্থানান্তর' };
 

@@ -2,7 +2,7 @@
   "Batch statements": "ব্যাচ বিবৃতি",
   "A comment at the end of a line is added to the edit summary.": "লাইনের শেষের মন্তব্য সম্পাদনা সারাংশে যুক্ত হয়।",
   "Add a statement (fields separated by tabs or |).": "একটি বিবৃতি যোগ করুন (ঘরগুলো ট্যাব বা | দিয়ে আলাদা)।",
-  "Added after “Batch statements: N changes”. “(Wikimedia ToolKIT)” is added at the end.": "“Batch statements: N changes”-এর পরে যুক্ত হবে। শেষে “(Wikimedia ToolKIT)” যুক্ত হয়।",
+  "Added after “Batch statements: N changes”. “({site})” is added at the end.": "“Batch statements: N changes”-এর পরে যুক্ত হবে। শেষে “({site})” যুক্ত হয়।",
   "Adds to existing": "বিদ্যমানটিতে যোগ",
   "Alias": "উপনাম",
   "All entities": "সব সত্তা",

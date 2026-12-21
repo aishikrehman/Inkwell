@@ -22,7 +22,7 @@ const TABS = [
 
 <template>
   <div class="wi-tool wi-kitcat">
-    <ZToolHead icon="category" wm="red" :description="t('Adds, removes, moves and syncs categories on many pages at once.')" />
+    <ZToolHead icon="category" wm="red" :description="t('Categories on many pages at once.')" />
     <div class="wi-split is-wide-first">
     <div class="card wi-tabs-card wi-main">
       <div class="card-header">

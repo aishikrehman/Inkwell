@@ -1,0 +1,51 @@
+.wi-search { display: block; }
+.wi-search-btn {
+  display: flex; align-items: center; width: 100%; height: 38px; padding: 0 4.5rem 0 2.25rem;
+  color: var(--z-fg-muted); text-align: start; background: var(--z-surface-2);
+  border: 1px solid var(--z-border); border-radius: 999px; cursor: text;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+.wi-search-btn span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wi-search-btn:hover { border-color: var(--z-border-strong); }
+.wi-search-btn:focus-visible { outline: none; background: var(--z-surface); border-color: var(--z-brand); box-shadow: var(--z-ring); }
+.wi-search > .ti, .wi-search kbd { pointer-events: none; }
+
+html.wi-cmdk-lock { overflow: hidden; }
+.wi-cmdk-back {
+  position: fixed; inset: 0; z-index: 2000; display: flex; justify-content: center; align-items: flex-start;
+  padding: 10vh 1rem 1rem; background: rgba(0, 0, 0, 0.35);
+}
+.wi-cmdk {
+  display: flex; flex-direction: column; width: 100%; max-width: 40rem; max-height: 70vh; margin: 0; overflow: hidden;
+  background: var(--z-surface); border: 1px solid var(--z-border); border-radius: var(--z-radius); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+}
+.wi-cmdk-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem 0.35rem 1rem; border-bottom: 1px solid var(--z-border); }
+.wi-cmdk-head > .ti { color: var(--z-fg-muted); font-size: 20px; }
+.wi-cmdk-head input { flex: 1; min-width: 0; height: 46px; padding: 0; color: var(--z-fg); font-size: 1.05rem; background: transparent; border: 0; outline: none; }
+.wi-cmdk-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; color: var(--z-fg-muted); background: transparent; border: 0; border-radius: var(--z-radius-sm); }
+.wi-cmdk-close:hover { background: var(--z-hover); color: var(--z-fg); }
+.wi-cmdk-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.35rem; }
+.wi-cmdk-group { margin-top: 0.25rem; padding: 0.6rem 0.65rem 0.25rem; border-top: 1px solid var(--z-border); color: var(--z-fg-muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.wi-cmdk-item { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.45rem 0.65rem; border-radius: var(--z-radius-sm); cursor: pointer; }
+.wi-cmdk-item.is-on { background: var(--z-hover); box-shadow: inset 3px 0 0 var(--wm, var(--z-brand)); }
+.wi-cmdk-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; color: var(--z-fg-muted); background: var(--z-surface-2); border-radius: var(--z-radius-sm); }
+.wi-cmdk-ico .ti { font-size: 18px; }
+.wi-cmdk-txt { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.wi-cmdk-txt b { overflow: hidden; color: var(--z-fg); font-weight: 550; white-space: nowrap; text-overflow: ellipsis; }
+.wi-cmdk-txt small { overflow: hidden; color: var(--z-fg-muted); white-space: nowrap; text-overflow: ellipsis; }
+.wi-cmdk-badge { color: var(--z-fg-muted); font-size: 15px; }
+.wi-cmdk-enter { visibility: hidden; color: var(--z-fg-muted); }
+.wi-cmdk-item.is-on .wi-cmdk-enter { visibility: visible; }
+.wi-cmdk-empty { margin: 0; padding: 1.5rem; color: var(--z-fg-muted); text-align: center; }
+.wi-cmdk-foot { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.5rem 1rem; color: var(--z-fg-muted); font-size: 0.8rem; border-top: 1px solid var(--z-border); }
+.wi-cmdk-foot kbd { margin-inline-end: 0.3rem; padding: 2px 5px; color: var(--z-fg-muted); font-size: 11px; background: var(--z-surface-2); border: 1px solid var(--z-border); border-radius: 4px; box-shadow: none; }
+
+@media (max-width: 575.98px) {
+  .wi-cmdk-back { padding: 0; }
+  .wi-cmdk { max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  .wi-cmdk-item { padding: 0.6rem 0.65rem; }
+  .wi-cmdk-foot { display: none; }
+}
+.wi-cmdk-group:first-child { margin-top: 0; border-top: 0; }
+.wi-cmdk-item.is-on .wi-cmdk-ico:not(.wm-tint) { color: var(--z-brand); }
+@media (prefers-reduced-motion: reduce) { .wi-search-btn { transition: none; } }

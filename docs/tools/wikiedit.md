@@ -18,7 +18,7 @@ A page editor for any wiki, with the other tools built in and working on the tex
 | POST | /api/wikiedit/summary | – | `{wiki, use: ToolUse}` | `{summary}` in the wiki's language (English fallback) |
 | POST | /api/wikiedit/save | yes | `{wiki, title, text, summary?, use?, minor?, watch?: 'preferences' \| 'watch' \| 'unwatch' \| 'nochange', isNew?, baseRevid?, basetimestamp?, starttimestamp?, changes?}` | `{conflict:false, revid, nochange, title, timestamp, summary}` or, on an edit conflict (or a page created meanwhile), `{conflict:true, code, current: EditPage}` |
 
-`ToolUse` = `{links?, catsAdded?, catsRemoved?, catsChanged?, catsSorted?, defaultsort?, refs?, tagsAdded?: string[], tagsRemoved?: string[], rules?: string[], dabs?, translated?}`. Summaries end with ` · Wikimedia ToolKIT`; an empty summary is built from `use`.
+`ToolUse` = `{links?, catsAdded?, catsRemoved?, catsChanged?, catsSorted?, defaultsort?, refs?, tagsAdded?: string[], tagsRemoved?: string[], rules?: string[], dabs?, translated?}`. Summaries end with ` · Inkwell`; an empty summary is built from `use`.
 
 ## How it works
 

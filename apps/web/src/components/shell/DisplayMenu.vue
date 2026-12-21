@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { LANGUAGES } from '@wi/shared';
-import { lang, switchLang, t } from '@/lib/i18n';
+import { UI_LANGUAGES, lang, switchLang, t } from '@/lib/i18n';
 import { theme, wide, type Theme } from './theme';
 
 const modes: [Theme, string, string][] = [
@@ -15,7 +14,7 @@ const modes: [Theme, string, string][] = [
     <div class="z-dpick-row">
       <span class="z-dpick-k"><i class="ti ti-language"></i>{{ t('Language') }}</span>
       <select class="form-select form-select-sm z-dpick-lang" :aria-label="t('Language')" :value="lang" @change="switchLang(($event.target as HTMLSelectElement).value)">
-        <option v-for="l in LANGUAGES" :key="l.code" :value="l.code" :lang="l.code">{{ l.native }}</option>
+        <option v-for="l in UI_LANGUAGES" :key="l.code" :value="l.code" :lang="l.code">{{ l.native }}</option>
       </select>
     </div>
     <div class="z-dpick-row">

@@ -1,0 +1,15 @@
+{
+  "Undo": "পূর্বাবস্থায় ফেরত",
+  "Undo this edit?": "এই সম্পাদনাটি পূর্বাবস্থায় ফেরত নেবেন?",
+  "Undone: {title}": "পূর্বাবস্থায় ফেরত নেওয়া হয়েছে: {title}",
+  "Nothing to undo: the page already looks as it did before this edit.": "ফেরত নেওয়ার কিছু নেই: পাতাটি ইতিমধ্যে এই সম্পাদনার আগের মতোই আছে।",
+  "Saves a new edit that reverses only this revision. Stops if later edits changed the same text.": "একটি নতুন সম্পাদনা সংরক্ষণ করে যা শুধু এই সংস্করণটি উল্টে দেয়। পরের সম্পাদনায় একই লেখা বদলে থাকলে থেমে যায়।",
+  "The edit could not be undone because later edits changed the same text. Undo it on the wiki by hand.": "সম্পাদনাটি পূর্বাবস্থায় ফেরত নেওয়া যায়নি, কারণ পরের সম্পাদনায় একই লেখা বদলেছে। উইকিতে নিজে হাতে ফেরত নিন।",
+  "The page or revision no longer exists.": "পাতা বা সংস্করণটি আর নেই।",
+  "This edit is not in your log.": "এই সম্পাদনাটি আপনার লগে নেই।",
+  "This entry has no revision to undo.": "এই ভুক্তিতে ফেরত নেওয়ার মতো কোনো সংস্করণ নেই।",
+  "Bad edit.": "অবৈধ সম্পাদনা।",
+  "{tool} is turned off on {wiki} by the wiki’s own settings.": "{wiki}-এর নিজস্ব সেটিংসে {tool} বন্ধ রাখা হয়েছে।",
+  "Set by the wiki in MediaWiki:{site}.json:": "উইকির MediaWiki:{site}.json-এ নির্ধারিত:",
+  "Also from MediaWiki:{site}.json: {names}": "MediaWiki:{site}.json থেকেও: {names}"
+}

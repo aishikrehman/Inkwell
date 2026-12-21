@@ -47,7 +47,7 @@ function removeChosen() {
       <button type="button" class="btn btn-sm" :disabled="disabled" @click="setAll(null)">{{ t('Invert') }}</button>
       <button type="button" class="btn btn-sm btn-ghost-danger" :disabled="disabled || !chosen" @click="removeChosen"><i class="ti ti-trash me-1"></i>{{ t('Drop selected') }}</button>
     </div>
-    <p class="wi-hint">{{ t('{n} of {total} files selected', { n: chosen, total: items.length }) }} · {{ t('Shift-click selects a range.') }}</p>
+    <p class="wi-hint" :title="t('Shift-click selects a range.')">{{ t('{n} of {total} files selected', { n: chosen, total: items.length }) }}</p>
     <div class="wi-fb-grid" role="listbox" :aria-label="t('Files')" aria-multiselectable="true">
       <button
         v-for="(f, i) in shown"

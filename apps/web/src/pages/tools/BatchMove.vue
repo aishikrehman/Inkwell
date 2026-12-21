@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { boot, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { pageUrl, target, targetWiki } from '@/lib/wikis';
 import LoginCard from '@/components/LoginCard.vue';
 import PageListPicker from '@/components/PageListPicker.vue';
@@ -36,7 +37,9 @@ const STATUS: Record<Status, [string, string]> = {
 };
 const movable = (st: Status) => st === 'ok' || st === 'overredirect';
 
-const pasteText = ref('');
+const pre = usePrefill();
+const pasteText = ref(pre.title ? `${pre.title}|` : '');
+if (pre.title) s.mode = 'paste';
 const listText = ref('');
 const rows = ref<Row[]>([]);
 const badLines = ref<number[]>([]);

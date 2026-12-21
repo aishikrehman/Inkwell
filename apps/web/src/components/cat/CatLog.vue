@@ -76,7 +76,7 @@ async function copyFailed() {
         <button type="button" class="btn" :disabled="!failed.length" @click="copyFailed"><i class="ti ti-copy me-1"></i>{{ copied ? t('Copied') : t('Copy failed titles ({n})', { n: failed.length }) }}</button>
         <button type="button" class="btn btn-ghost-danger" :disabled="!catLog.length" @click="catLog = []"><i class="ti ti-trash me-1"></i>{{ t('Clear log') }}</button>
       </div>
-      <ZEmpty v-if="!catLog.length" icon="list-details" wm="red" :text="t('Every change kitCat makes is logged here.')" />
+      <ZEmpty v-if="!catLog.length" icon="list-details" wm="red" :text="t('Nothing yet.')" />
       <p v-else-if="!rows.length" class="wi-hint">{{ t('Nothing matches.') }}</p>
       <ul v-else class="wi-log">
         <li v-for="e in rows" :key="e.id" :class="'is-' + (e.type === 'success' ? 'saved' : e.type === 'error' ? 'error' : e.type === 'warn' ? 'review' : 'unchanged')">

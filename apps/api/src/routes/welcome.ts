@@ -1,9 +1,10 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { findCandidates, MAX_USERS, postWelcome, renderPreview, fullTitle, userInfo, welcomeText, NS_USER_TALK } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, site, title, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const AUTO: Record<string, string> = { en: 'Welcome!', bn: 'স্বাগতম!' };
 const MAX_TEMPLATE = 20_000;
 

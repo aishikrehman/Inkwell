@@ -1,6 +1,8 @@
+import { SITE_NAME } from '@wi/shared';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareTexts, editTextCategories, loadForEdit, pageItem, saveEdit, suggestTitles, textCategories, textDisambigLinks, toolSummary, withSuffix } from './wikiedit';
+import { compareTexts, loadForEdit, pageItem, saveEdit, suggestTitles } from './wikiedit';
+import { editTextCategories, textCategories, textDisambigLinks, toolSummary, withSuffix } from './edittext';
 import { WikiError } from './http';
 import { bn, en, stubFetch } from './test/fake';
 
@@ -165,6 +167,6 @@ test('builds the automatic summary in the wiki language', () => {
   assert.equal(toolSummary('en', { tagsAdded: ['Orphan'], rules: ['Dashes'] }), '+{{Orphan}}; rules: Dashes');
   assert.equal(toolSummary('bn', { links: 1 }), '1টি সংযোগ ঠিক করা হয়েছে');
   assert.equal(toolSummary('xx', {}), '');
-  assert.equal(withSuffix('Hi'), 'Hi · Wikimedia ToolKIT');
-  assert.equal(withSuffix('Hi · Wikimedia ToolKIT'), 'Hi · Wikimedia ToolKIT');
+  assert.equal(withSuffix('Hi'), `Hi · ${SITE_NAME}`);
+  assert.equal(withSuffix(`Hi · ${SITE_NAME}`), `Hi · ${SITE_NAME}`);
 });

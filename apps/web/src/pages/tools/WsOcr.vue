@@ -310,7 +310,7 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
 <template>
   <div class="wi-tool wi-wsocr">
     <p v-if="!targetWiki" class="wi-msg is-notice"><i class="ti ti-info-circle"></i><span>{{ t('Choose a Wikisource as the target wiki to start.') }}</span></p>
-    <p v-else-if="!isWikisource" class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('This tool is meant for Wikisource; the chosen wiki may not have ProofreadPage.') }}</span></p>
+    <p v-else-if="!isWikisource" class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('This wiki may not have ProofreadPage.') }}</span></p>
 
     <div class="wi-split">
       <div class="wi-main">
@@ -342,7 +342,6 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
               </div>
             </div>
             <div v-else role="tabpanel">
-              <p class="wi-lead">{{ t('Any list of pages in the Page namespace, e.g. pages starting with a file name.') }}</p>
               <PageListPicker :wiki="target" default-kind="prefix" @add="addList" @replace="(l) => addList(l, true)" />
             </div>
             <div v-if="loading" class="progress progress-sm wi-progress" :aria-label="t('Loading…')"><div class="progress-bar progress-bar-indeterminate"></div></div>
@@ -363,17 +362,16 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
               </ZField>
               <ZField :label="t('Languages')" :help="t('Codes, separated by commas')"><input v-model="s.langs" class="form-control" spellcheck="false" placeholder="bn, en" /></ZField>
             </div>
-            <label class="form-check"><input v-model="s.autoClean" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Clean up the OCR text right away') }}</span></label>
-            <label class="form-check"><input v-model="s.hyphens" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Join words split by a hyphen at the line end') }}</span></label>
-            <label class="form-check"><input v-model="s.unwrap" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove line breaks inside paragraphs') }}</span></label>
+            <label class="form-check"><input v-model="s.autoClean" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Clean up right away') }}</span></label>
+            <label class="form-check"><input v-model="s.hyphens" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Join words split by a hyphen at the line end')">{{ t('Join hyphenated words') }}</span></label>
+            <label class="form-check"><input v-model="s.unwrap" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Remove line breaks inside paragraphs')">{{ t('Unwrap lines') }}</span></label>
             <label class="form-check"><input v-model="s.spaces" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Tidy spaces and blank lines') }}</span></label>
             <details class="wi-more">
               <summary>{{ t('Find and replace rules ({n})', { n: rules.filter((r) => r.on && r.find).length }) }}</summary>
               <RuleEditor v-model="rules" :wiki="target" />
             </details>
             <details class="wi-more">
-              <summary>{{ t('Header and footer for new pages') }}</summary>
-              <p class="wi-hint">{{ t('Existing pages keep their own header and footer.') }}</p>
+              <summary :title="t('Existing pages keep their own header and footer.')">{{ t('Header and footer for new pages') }}</summary>
               <ZField :label="t('Header')"><textarea v-model="hf.header" class="form-control wi-ocr-mono" rows="2" spellcheck="false"></textarea></ZField>
               <ZField :label="t('Footer')"><textarea v-model="hf.footer" class="form-control wi-ocr-mono" rows="2" spellcheck="false" placeholder="<references/>"></textarea></ZField>
             </details>
@@ -384,7 +382,7 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
                 <ZField :label="t('Image width (px)')"><input v-model.number="s.width" class="form-control" type="number" min="200" max="4000" step="100" /></ZField>
               </div>
               <ZField :label="t('Own edit summary')" :help="t('Leave empty for the automatic summary.')"><input v-model="s.summary" class="form-control" maxlength="300" /></ZField>
-              <label class="form-check"><input v-model="s.overwrite" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Also replace text of pages that are already proofread or without text') }}</span></label>
+              <label class="form-check"><input v-model="s.overwrite" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Also replace text of pages that are already proofread or without text')">{{ t('Overwrite proofread pages') }}</span></label>
               <p v-if="s.overwrite" class="wi-msg is-warning"><i class="ti ti-alert-triangle"></i><span>{{ t('Proofread work will be replaced by raw OCR text and set back to not proofread.') }}</span></p>
             </details>
           </div>
@@ -420,7 +418,7 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
             </div>
             <div class="wi-actions">
               <button type="button" class="btn btn-primary" :disabled="busy || !toOcr.length" @click="ocrAll"><i class="ti ti-scan me-1"></i>{{ t('Run OCR on {n} pages', { n: toOcr.length }) }}</button>
-              <button type="button" class="btn" :disabled="busy || !toSave.length" @click="cleanAll"><i class="ti ti-wand me-1"></i>{{ t('Clean up all again') }}</button>
+              <button type="button" class="btn" :disabled="busy || !toSave.length" @click="cleanAll"><i class="ti ti-wand me-1"></i>{{ t('Clean up all') }}</button>
             </div>
             <div v-if="ocrBatch.state.running || ocrBatch.state.total" class="wi-ocr-run">
               <div class="progress progress-sm wi-progress" :aria-label="t('OCR')"><div class="progress-bar" :style="{ width: ocrBatch.progress.value + '%' }"></div></div>
@@ -451,7 +449,7 @@ const short = (title: string) => title.slice(title.indexOf(':') + 1);
             </template>
           </div>
           <div class="card-body">
-            <p v-if="!row" class="wi-hint">{{ t('Load pages, then pick one to see its scan and OCR text side by side.') }}</p>
+            <p v-if="!row" class="wi-hint">{{ t('Pick a page.') }}</p>
             <template v-else>
               <p class="wi-hint">
                 <a v-if="targetWiki" :href="pageUrl(targetWiki, row.title)" target="_blank" rel="noopener">{{ row.title }}</a>

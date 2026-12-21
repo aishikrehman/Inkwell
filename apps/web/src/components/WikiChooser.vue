@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import { source, sourceWiki, target, targetWiki, wikis, wikisError, wikisLoading } from '@/lib/wikis';
 import ZField from '@/components/z/ZField.vue';
 import ZLookup, { type LookupItem } from '@/components/z/ZLookup.vue';
+import SiteToolNote from '@/components/SiteToolNote.vue';
 
 const targetInput = ref(target.value);
 const sourceInput = ref(source.value);
@@ -63,6 +64,7 @@ function enter(which: 'target' | 'source', e: KeyboardEvent) { if (e.key === 'En
       </ZField>
       <p v-if="wikisLoading" class="wi-wide wi-hint">{{ t('Loading the list of wikis…') }}</p>
       <p v-else-if="wikisError" class="wi-wide wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ t('Could not load the list of wikis.') }}</span></p>
+      <SiteToolNote class="wi-wide mb-0" />
     </div>
   </div>
 </template>

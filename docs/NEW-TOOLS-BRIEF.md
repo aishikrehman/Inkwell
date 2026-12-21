@@ -1,6 +1,6 @@
 # Brief for the ten new tools
 
-Shared rules for the agents building the new tools of Wikimedia ToolKIT. Read `CLAUDE.md`, `docs/API.md` and `docs/SCRIPT-CANDIDATES.md` first.
+Shared rules for the agents building the new tools of Inkwell. Read `CLAUDE.md`, `docs/API.md` and `docs/SCRIPT-CANDIDATES.md` first.
 
 ## Files you own (per tool, with `<id>` = the tool id below)
 
@@ -18,7 +18,7 @@ Shared rules for the agents building the new tools of Wikimedia ToolKIT. Read `C
 - the route registration (`import x from './routes/<id>'` + `await app.register(x)`),
 - the router entry (`{ path: '/tool/<id>', name: '<id>', component: () => import('./pages/tools/<Name>.vue'), meta: { title: '<Title>', kind: 'tool' } }`),
 - the registry entry for `lib/tools.ts` (`Tool` interface: id, name, short, description, path, icon (a Tabler `ti` icon name), category (`links` | `import` | `categories` | `lists` | `maintenance`, or say if a new category is needed), projects (`any` or a list of `wikipedia`, `commons`, `wikidata`, `lexemes`, `wikisource`, `wiktionary`, …), tags, added `2026-12-21`, status `new`, needsLogin, features).
-- new `summary` kinds you need (text in English and Bangla); the lead adds them to `packages/shared/src/summaries.ts`. Until then build summaries inside your route with a local helper that ends with ` · Wikimedia ToolKIT`.
+- new `summary` kinds you need (text in English and Bangla); the lead adds them to `packages/shared/src/summaries.ts`. Until then build summaries inside your route with a local helper that ends with ` · Inkwell`.
 
 ## UI rules
 

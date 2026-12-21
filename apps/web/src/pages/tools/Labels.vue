@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { boot, get, post } from '@/lib/api';
 import { errText, lang as uiLang, t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { sleep } from '@/lib/settings';
 import { target, wikis } from '@/lib/wikis';
 import LoginCard from '@/components/LoginCard.vue';
@@ -39,7 +40,7 @@ const ORIGIN_LABEL: Record<Origin, string> = { sitelink: 'From the Wikipedia tit
 
 const allLangs = ref<TermLanguage[]>([]);
 const langError = ref('');
-const idsText = ref('');
+const idsText = ref(usePrefill().ids.filter((x) => x.startsWith('Q')).join('\n'));
 const rows = ref<Row[]>([]);
 const loadedLangs = ref<string[]>([]);
 const loading = reactive({ on: false, done: 0, total: 0 });

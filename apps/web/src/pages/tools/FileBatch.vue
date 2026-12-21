@@ -198,13 +198,12 @@ function exportPlan() {
         <div class="card">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-photo me-2"></i>{{ t('Files') }}</h3></div>
           <div class="card-body">
-            <p class="wi-lead">{{ t('Get files from a category, a user\'s uploads (contributions in the File namespace), a search with filetype:, or paste names.') }}</p>
             <PageListPicker :wiki="target" default-kind="category" @add="addTitles" @replace="(l) => addTitles(l, true)" />
             <ZField :label="t('Or paste file names')" :help="t('One per line, with or without the {prefix}: prefix', { prefix: fileNs })">
               <textarea v-model="paste" class="form-control" rows="3" spellcheck="false"></textarea>
             </ZField>
             <div class="wi-actions">
-              <button type="button" class="btn" :disabled="!paste.trim() || !targetWiki || loading.on" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add to the list') }}</button>
+              <button type="button" class="btn" :disabled="!paste.trim() || !targetWiki || loading.on" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add') }}</button>
               <button type="button" class="btn btn-ghost-danger" :disabled="!files.length || batch.state.running" @click="files = []; plans = []"><i class="ti ti-trash me-1"></i>{{ t('Clear') }}</button>
             </div>
             <div v-if="loading.on" class="progress progress-sm wi-progress" :aria-label="t('Loading…')"><div class="progress-bar" :style="{ width: (loading.total ? (loading.done / loading.total) * 100 : 0) + '%' }"></div></div>

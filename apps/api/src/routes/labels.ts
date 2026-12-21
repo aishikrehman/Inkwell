@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import {
   checkTerms, isLangCode, itemsOfPages, loadTerms, MAX_IDS, parseIds, planTermEdit, saveTerms, sitelinkSuggestions, termLanguages, translateTexts, WikiError, type TermChanges,
@@ -53,7 +54,7 @@ function aliasMap(v: unknown): Record<string, string[]> | undefined {
 function labelsSummary(count: number, langs: string[], note: string): string {
   const shown = langs.length > 8 ? `${langs.slice(0, 8).join(', ')}, +${langs.length - 8}` : langs.join(', ');
   const base = `Labels in many languages: ${count} term change${count === 1 ? '' : 's'} (${shown})`;
-  return `${note ? `${base}; ${note}` : base} · Wikimedia ToolKIT`;
+  return `${note ? `${base}; ${note}` : base} · ${SITE_NAME}`;
 }
 
 export default async function labelsRoutes(app: FastifyInstance) {

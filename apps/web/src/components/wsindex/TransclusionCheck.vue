@@ -53,7 +53,6 @@ function exportCsv() {
 
 <template>
   <div class="wi-tc">
-    <p class="wi-lead">{{ t('Lists the pages of an index with their proofreading level and the main-namespace pages that transclude them, so gaps stand out.') }}</p>
     <ZField :label="t('Index or file')" :help="t('With or without the {prefix}: prefix', { prefix: config?.indexPrefix || 'Index' })">
       <div class="wi-title-row">
         <input v-model="index" class="form-control" spellcheck="false" @keydown.enter="check" />

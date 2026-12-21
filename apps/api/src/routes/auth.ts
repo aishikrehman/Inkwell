@@ -1,11 +1,15 @@
+import fs from 'fs';
+import path from 'path';
 import type { FastifyInstance } from 'fastify';
-import { prisma } from '@wi/db';
+import { prisma, ROOT } from '@wi/db';
 import { loginFinish, loginStart, oauthVersion } from '@wi/core';
 import { LANGUAGES, pickLanguage, type Boot } from '@wi/shared';
 import { csrfFor } from '../session';
 import { fixQueue } from '../queue';
 import { HttpError, body } from '../http';
 
+const DICTS = path.join(ROOT, 'packages', 'shared', 'i18n');
+const hasDictionary = (code: string) => /^[a-z]{2,3}(-[a-z0-9]+)*$/.test(code) && fs.existsSync(path.join(DICTS, `${code}.json`));
 const localPath = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') && v.length <= 1000 ? v : undefined);
 
 export default async function authRoutes(app: FastifyInstance) {
@@ -61,7 +65,7 @@ export default async function authRoutes(app: FastifyInstance) {
 
   app.post('/api/lang', async (req) => {
     const lang = body(req).lang;
-    if (typeof lang !== 'string' || !LANGUAGES[lang]) throw new HttpError(400, 'Unknown language.', 'badinput');
+    if (typeof lang !== 'string' || !(LANGUAGES[lang] || hasDictionary(lang))) throw new HttpError(400, 'Unknown language.', 'badinput');
     req.session.lang = lang;
     if (req.session.userId) await prisma.user.update({ where: { id: req.session.userId }, data: { language: lang } });
     return { ok: true };

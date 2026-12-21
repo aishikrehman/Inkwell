@@ -1,11 +1,12 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { applyTags, diff, edit, findTagTemplates, loadTagSetPage, normalizeTagSet, readPage, siteInfo, tagSummaryDetail, templateAliases, WikiError, type SiteInfo, type TagSet } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, names, revid, site, text, title, tokenOf } from '../http';
 
 const SUMMARY: Record<string, string> = {
-  en: 'Maintenance tags: {changes} · Wikimedia ToolKIT',
-  bn: 'রক্ষণাবেক্ষণ ট্যাগ: {changes} · Wikimedia ToolKIT',
+  en: `Maintenance tags: {changes} · ${SITE_NAME}`,
+  bn: `রক্ষণাবেক্ষণ ট্যাগ: {changes} · ${SITE_NAME}`,
 };
 
 function tagSummary(lang: string, changes: string, note: string): string {

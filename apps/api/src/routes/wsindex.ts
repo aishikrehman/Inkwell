@@ -1,11 +1,12 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { edit, indexFile, indexStatus, indexTitle, proofreadConfig } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, site, text, title, tokenOf } from '../http';
 
 const SUMMARY: Record<string, string> = {
-  en: 'Created the index for {file} · Wikimedia ToolKIT',
-  bn: '{file}-এর নির্ঘণ্ট তৈরি · Wikimedia ToolKIT',
+  en: `Created the index for {file} · ${SITE_NAME}`,
+  bn: `{file}-এর নির্ঘণ্ট তৈরি · ${SITE_NAME}`,
 };
 
 export default async function wsindexRoutes(app: FastifyInstance) {

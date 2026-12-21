@@ -1,7 +1,7 @@
 import { prisma } from '@wi/db';
 import { Worker, type Job } from 'bullmq';
 import { analyze, edit, fresh, interlanguageTemplates, NS, readPage, seal, siteInfo, unseal, type Token } from '@wi/core';
-import { QUEUE, summary, type FixOptions } from '@wi/shared';
+import { QUEUE, summary, type FixOptions, SITE_NAME } from '@wi/shared';
 
 function redisConnection() {
   const url = process.env.WI_REDIS_URL;
@@ -89,7 +89,7 @@ if (!connection) {
 
 const worker = new Worker(QUEUE, handle, { connection, prefix: process.env.WI_REDIS_PREFIX || 'wi', concurrency: 1 });
 worker.on('failed', (job, err) => console.error(`Job ${job?.id} failed:`, err.message));
-worker.on('ready', () => console.log(`Wikimedia ToolKIT worker listening on queue "${QUEUE}".`));
+worker.on('ready', () => console.log(`${SITE_NAME} worker listening on queue "${QUEUE}".`));
 
 const stop = async () => {
   await worker.close();

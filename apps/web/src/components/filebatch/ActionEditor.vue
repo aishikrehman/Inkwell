@@ -35,7 +35,7 @@ function move(id: number, by: number) {
 
 <template>
   <div class="wi-fb-actions">
-    <p v-if="!modelValue.length" class="wi-hint">{{ t('Add one or more changes. They run in this order on every selected file.') }}</p>
+    <p v-if="!modelValue.length" class="wi-hint">{{ t('No changes yet.') }}</p>
     <fieldset v-for="(a, i) in modelValue" :key="a.id" class="wi-fb-action" :disabled="disabled">
       <div class="wi-fb-action-head">
         <i :class="`ti ti-${typeOf(a.type).icon}`" aria-hidden="true"></i>
@@ -67,7 +67,7 @@ function move(id: number, by: number) {
           <textarea v-model="a.text" class="form-control wi-mono" rows="2" spellcheck="false"></textarea>
         </ZField>
         <ZField :label="t('If the file already has it')">
-          <label class="form-check"><input v-model="a.mode" class="form-check-input" type="radio" :name="`wi-fb-mode-${a.id}`" value="replace" /><span class="form-check-label">{{ t('Replace it (and the templates listed below)') }}</span></label>
+          <label class="form-check"><input v-model="a.mode" class="form-check-input" type="radio" :name="`wi-fb-mode-${a.id}`" value="replace" /><span class="form-check-label">{{ t('Replace it') }}</span></label>
           <label class="form-check"><input v-model="a.mode" class="form-check-input" type="radio" :name="`wi-fb-mode-${a.id}`" value="add" /><span class="form-check-label">{{ t('Leave the file alone') }}</span></label>
         </ZField>
         <ZField v-if="a.mode === 'replace'" :label="t('Also replace these templates')" :help="t('Template names, one per line, e.g. an old licence template')">

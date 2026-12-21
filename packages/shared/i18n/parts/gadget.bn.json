@@ -1,0 +1,23 @@
+{
+  "Tools": "সরঞ্জাম",
+  "All": "সব",
+  "None": "কোনোটি না",
+  "Wiki gadget": "উইকি গ্যাজেট",
+  "Recommended": "প্রস্তাবিত",
+  "My scripts": "আমার স্ক্রিপ্ট",
+  "Load from {site}": "{site} থেকে লোড",
+  "Copied": "অনুলিপি হয়েছে",
+  "Copy code": "কোড অনুলিপি",
+  "Copy": "অনুলিপি",
+  "Download": "ডাউনলোড",
+  "optional": "ঐচ্ছিক",
+  "In the editor": "সম্পাদকে",
+  "Translate": "অনুবাদ",
+  "Install on a wiki": "উইকিতে ইনস্টল",
+  "Use the tools on any wiki": "যেকোনো উইকিতে সরঞ্জাম ব্যবহার",
+  "Use the tools on any wiki as a gadget": "গ্যাজেট হিসেবে যেকোনো উইকিতে সরঞ্জাম ব্যবহার",
+  "A fixed copy that your interface administrators can review. It runs on the wiki only.": "একটি স্থির অনুলিপি, যা ইন্টারফেস প্রশাসকরা যাচাই করতে পারেন। এটি শুধু উইকিতেই চলে।",
+  "Unticked tools are turned off for everyone on the wiki.": "টিক না দেওয়া সরঞ্জাম উইকির সবার জন্য বন্ধ থাকবে।",
+  "The whole tool goes into your page. Nothing is loaded from {site}.": "পুরো সরঞ্জামটি আপনার পাতায় থাকবে। {site} থেকে কিছু লোড হয় না।",
+  "Your browser fetches the script from {site} on Toolforge, so {site} sees your IP address. Updates arrive on their own.": "আপনার ব্রাউজার টুলফোর্জের {site} থেকে স্ক্রিপ্ট আনে, তাই {site} আপনার আইপি ঠিকানা দেখতে পায়। হালনাগাদ নিজে থেকেই আসে।"
+}

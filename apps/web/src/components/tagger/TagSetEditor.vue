@@ -108,10 +108,8 @@ async function loadPage() {
 
 <template>
   <div class="wi-tagset">
-    <p class="wi-hint">{{ t('Template names differ on every wiki. Find the local templates through Wikidata, or write your own set. The set is kept in this browser for each wiki.') }}</p>
-
     <div class="wi-actions">
-      <button type="button" class="btn btn-primary" :disabled="!wiki || finding || disabled" @click="find"><i class="ti ti-world-search me-1"></i>{{ finding ? t('Searching…') : t('Find templates on this wiki') }}</button>
+      <button type="button" class="btn btn-primary" :disabled="!wiki || finding || disabled" :title="t('Template names differ on every wiki. Find the local templates through Wikidata, or write your own set. The set is kept in this browser for each wiki.')" @click="find"><i class="ti ti-world-search me-1"></i>{{ finding ? t('Searching…') : t('Find templates') }}</button>
     </div>
 
     <div v-if="found.length" class="wi-tagset-found">
@@ -121,7 +119,7 @@ async function loadPage() {
       </div>
       <p v-if="missing.length" class="wi-hint">{{ t('Not on this wiki:') }} {{ missing.map((m) => m.en.replace(/^Template:/, '')).join(', ') }}</p>
       <div class="wi-actions">
-        <button type="button" class="btn" :disabled="disabled" @click="useFound"><i class="ti ti-check me-1"></i>{{ t('Use the chosen templates') }}</button>
+        <button type="button" class="btn" :disabled="disabled" @click="useFound"><i class="ti ti-check me-1"></i>{{ t('Use chosen') }}</button>
       </div>
     </div>
 

@@ -193,7 +193,6 @@ async function review() {
 
 <template>
   <div class="wi-cat-browse">
-    <p class="wi-lead">{{ t('List the members of a category, check their short descriptions and last edits, copy them, or move them to another category.') }}</p>
     <ZField :label="t('Category')">
       <div class="wi-missing-row">
         <CatLookup v-model="catInput" class="wi-cat-grow" :wiki="target" @enter="load" />

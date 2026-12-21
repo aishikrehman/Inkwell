@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { get, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
+import { wikiByName } from '@/lib/wikis';
+import { belowList, parseCommands, useBelow } from '@/components/cat/shared';
 import type { Ctx, Proposal } from './shared';
 
 const props = defineProps<{ ctx: Ctx }>();
@@ -18,7 +20,10 @@ const error = ref('');
 const list = ref<Listing | null>(null);
 const basis = ref('');
 const ops = ref<Op[]>([]);
-const tidy = reactive({ sort: false, keepInPlace: false, removeRed: false, setSort: false, defaultsort: '' });
+const tidy = reactive({ sort: false, keepInPlace: false, removeRed: false, ds: 'keep' as 'keep' | 'set' | 'remove', defaultsort: '' });
+const below = useBelow(computed(() => wikiByName(props.ctx.wiki) || null));
+const commands = ref('');
+const badCommands = ref<string[]>([]);
 const addName = ref('');
 const addKey = ref('');
 const sugg = ref<{ name: string; exists: boolean }[]>([]);
@@ -37,7 +42,7 @@ async function read() {
     basis.value = text;
     ops.value = [];
     tidy.defaultsort = list.value.defaultsort || '';
-    tidy.setSort = false;
+    tidy.ds = 'keep';
   } catch (e) {
     error.value = errText(e);
   } finally {
@@ -79,6 +84,12 @@ function finishEdit(c: Cat) {
 }
 function followRedirect(c: Cat) { if (c.redirect) ops.value = [...ops.value, { op: 'rename', from: c.name, to: c.redirect.to }]; }
 function followAll() { for (const c of list.value?.categories || []) if (c.redirect && !c.inTemplate) followRedirect(c); }
+function stageCommands() {
+  const { ops: got, bad } = parseCommands(commands.value);
+  ops.value = [...ops.value, ...got];
+  badCommands.value = bad;
+  if (!bad.length) commands.value = '';
+}
 function drop(i: number) { ops.value = ops.value.filter((_, k) => k !== i); }
 
 const opLabel = (o: Op) => {
@@ -90,7 +101,12 @@ const opLabel = (o: Op) => {
 const pendingRemove = (c: Cat) => ops.value.some((o) => o.op === 'remove' && o.name === c.name);
 const redCount = computed(() => list.value?.categories.filter((c) => c.exists === false && !c.inTemplate).length || 0);
 const redirCount = computed(() => list.value?.categories.filter((c) => c.redirect && !c.inTemplate).length || 0);
-const hasWork = computed(() => ops.value.length > 0 || tidy.sort || tidy.removeRed || tidy.setSort);
+const dsValue = computed<string | null | undefined>(() => {
+  if (tidy.ds === 'remove') return list.value?.defaultsort ? null : undefined;
+  if (tidy.ds === 'set') { const k = tidy.defaultsort.trim(); return k && k !== list.value?.defaultsort ? k : undefined; }
+  return undefined;
+});
+const hasWork = computed(() => ops.value.length > 0 || tidy.sort || tidy.removeRed || dsValue.value !== undefined);
 
 async function propose() {
   if (!hasWork.value) return;
@@ -98,7 +114,9 @@ async function propose() {
   error.value = '';
   const text = props.ctx.text;
   try {
-    const tidyBody = tidy.sort || tidy.removeRed || tidy.setSort ? { sort: tidy.sort, keepInPlace: tidy.keepInPlace, removeRed: tidy.removeRed, ...(tidy.setSort && { defaultsort: tidy.defaultsort.trim() || null }) } : null;
+    const tidyBody = tidy.sort || tidy.removeRed || dsValue.value !== undefined
+      ? { sort: tidy.sort, keepInPlace: tidy.keepInPlace, removeRed: tidy.removeRed, below: belowList(below.value), ...(dsValue.value !== undefined && { defaultsort: dsValue.value }) }
+      : null;
     const r = await post<EditAnswer>('/api/wikiedit/categories', { wiki: props.ctx.wiki, title: props.ctx.title, text, ops: ops.value, tidy: tidyBody });
     if (!r.edit) return;
     const a = r.edit.applied;
@@ -169,11 +187,30 @@ async function propose() {
 
       <div class="we-sub">
         <label class="form-check"><input v-model="tidy.sort" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Sort categories') }}</span></label>
-        <label v-if="tidy.sort" class="form-check ms-3"><input v-model="tidy.keepInPlace" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Keep them where they are') }}</span></label>
+        <div v-if="tidy.sort" class="ms-3 we-checks">
+          <label class="form-check mb-0"><input v-model="tidy.keepInPlace" class="form-check-input" type="radio" :value="false" name="we-cat-sortmode" /><span class="form-check-label">{{ t('Gather them in one block') }}</span></label>
+          <label class="form-check mb-0"><input v-model="tidy.keepInPlace" class="form-check-input" type="radio" :value="true" name="we-cat-sortmode" /><span class="form-check-label">{{ t('Keep them where they are') }}</span></label>
+          <input v-if="!tidy.keepInPlace" v-model="below" class="form-control form-control-sm" :placeholder="t('Templates that stay below the categories')" :aria-label="t('Templates that stay below the categories')" />
+        </div>
         <label class="form-check"><input v-model="tidy.removeRed" class="form-check-input" type="checkbox" :disabled="!redCount" /><span class="form-check-label">{{ t('Remove red categories ({n})', { n: redCount }) }}</span></label>
-        <label class="form-check"><input v-model="tidy.setSort" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Set DEFAULTSORT') }}</span></label>
-        <input v-if="tidy.setSort" v-model="tidy.defaultsort" class="form-control form-control-sm" :placeholder="t('Empty removes it')" :aria-label="list.defaultsortWord" />
+        <div class="wi-row">
+          <label class="form-label mb-0 wi-grow">{{ list.defaultsortWord || 'DEFAULTSORT' }}</label>
+          <select v-model="tidy.ds" class="form-select form-select-sm we-all" :aria-label="list.defaultsortWord || 'DEFAULTSORT'">
+            <option value="keep">{{ list.defaultsort ? t('Keep') : t('None') }}</option>
+            <option value="set">{{ list.defaultsort ? t('Change') : t('Add') }}</option>
+            <option v-if="list.defaultsort" value="remove">{{ t('Remove') }}</option>
+          </select>
+        </div>
+        <input v-if="tidy.ds === 'set'" v-model="tidy.defaultsort" class="form-control form-control-sm" :placeholder="t('Sort key')" :aria-label="list.defaultsortWord || 'DEFAULTSORT'" />
       </div>
+
+      <details class="we-sub we-details">
+        <summary>{{ t('Commands') }}</summary>
+        <textarea v-model="commands" class="form-control form-control-sm wi-mono" rows="3" spellcheck="false" :placeholder="'+A\n-B\nC -> D\nE|key'" :aria-label="t('Commands')"></textarea>
+        <p class="wi-hint">{{ t('One per line: +Category, -Category, Old → New (or Old -> New), Category|sort key.') }}</p>
+        <p v-if="badCommands.length" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ t('Not understood:') }} {{ badCommands.join(' · ') }}</span></p>
+        <div class="wi-actions"><button type="button" class="btn btn-sm" :disabled="!commands.trim()" @click="stageCommands"><i class="ti ti-terminal-2 me-1"></i>{{ t('Stage these changes') }}</button></div>
+      </details>
 
       <div v-if="ops.length" class="we-sub">
         <label class="form-label">{{ t('Changes to make') }}</label>

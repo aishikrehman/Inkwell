@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { lang, t } from '../lib/i18n';
 import { compact, loadToolStats, pinned, recent, togglePin, toolStats } from '../lib/toolprefs';
 import ToolDetails from '../components/alltools/ToolDetails.vue';
+import ExternalTools from '../components/external/ExternalTools.vue';
 import { CATEGORIES, PROJECTS, STATUSES, TOOLS, categoryLabel, colorOf, forProject, statusInfo, type ToolCategory } from '../lib/tools';
 import './alltools.css';
 
@@ -99,8 +100,8 @@ const shelves = computed(() => {
   if (pinned.value.length) out.push({ id: 'pinned', title: t('Your pinned tools'), icon: 'pinned', tools: byId(pinned.value) });
   if (recent.value.length) out.push({ id: 'recent', title: t('Recently opened'), icon: 'history', tools: byId(recent.value) });
   const popular = [...TOOLS].filter((x) => used(x.id) > 0).sort((a, b) => used(b.id) - used(a.id)).slice(0, 12);
-  if (popular.length >= 3) out.push({ id: 'popular', title: t('Most used on ToolKIT'), icon: 'flame', tools: popular, more: () => { sort.value = 'popular'; jumpAll(); } });
-  out.push({ id: 'new', title: t('New on ToolKIT'), icon: 'sparkles', tools: [...TOOLS].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 12), more: () => { sort.value = 'newest'; jumpAll(); } });
+  if (popular.length >= 3) out.push({ id: 'popular', title: t('Most used on {site}'), icon: 'flame', tools: popular, more: () => { sort.value = 'popular'; jumpAll(); } });
+  out.push({ id: 'new', title: t('New on {site}'), icon: 'sparkles', tools: [...TOOLS].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 12), more: () => { sort.value = 'newest'; jumpAll(); } });
   return out;
 });
 const num = (n: number) => compact(n, lang.value);
@@ -286,6 +287,11 @@ function open(path: string): void {
         <div class="empty-action"><button type="button" class="btn" @click="resetFilters"><i class="ti ti-filter-off me-1"></i>{{ t('Clear filters') }}</button></div>
       </div>
     </div>
+    <section v-if="!filtering" class="mt-5">
+      <h2 class="wi-shelf-title mb-2"><i class="ti ti-external-link"></i>{{ t('Other tools') }}</h2>
+      <ExternalTools />
+    </section>
+
     <ToolDetails :tool="detailTool" @close="detail = ''" @open="show" />
   </div>
 </template>

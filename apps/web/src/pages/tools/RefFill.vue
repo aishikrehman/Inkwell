@@ -140,9 +140,8 @@ function setAll(on: boolean) {
         </div>
 
         <div class="card">
-          <div class="card-header"><h3 class="card-title"><i class="ti ti-quote me-1"></i>{{ t('Citation templates on this wiki') }}</h3></div>
+          <div class="card-header"><h3 class="card-title" :title="t('Found through Wikidata from the English templates. Parameter names come from each template\'s TemplateData; English names are used where none match.')"><i class="ti ti-quote me-1"></i>{{ t('Citation templates on this wiki') }}</h3></div>
           <div class="card-body">
-            <p class="wi-hint">{{ t('Found through Wikidata from the English templates. Parameter names come from each template\'s TemplateData; English names are used where none match.') }}</p>
             <p v-if="tplError" class="wi-msg is-error"><i class="ti ti-alert-circle"></i><span>{{ tplError }}</span></p>
             <p v-else-if="targetWiki && !templates" class="wi-hint">{{ t('Loading…') }}</p>
             <ul v-if="templates" class="list-group list-group-flush wi-reffill-tpls">
@@ -170,7 +169,7 @@ function setAll(on: boolean) {
             <h3 class="card-title"><i class="ti ti-list-check me-1"></i>{{ t('References') }}: <a v-if="targetWiki" :href="pageUrl(targetWiki, scan.title)" target="_blank" rel="noopener">{{ scan.title }}</a></h3>
           </div>
           <div class="card-body">
-            <p v-if="!rows.length" class="wi-hint">{{ t('No bare references were found on this page.') }}</p>
+            <p v-if="!rows.length" class="wi-hint">{{ t('No bare references.') }}</p>
             <template v-else>
               <div class="wi-actions">
                 <span class="wi-hint">{{ t('{found} of {total} references can be filled.', { found, total: rows.length }) }}</span>
@@ -214,7 +213,7 @@ function setAll(on: boolean) {
 
         <div v-if="!scan && !saved" class="card">
           <div class="card-body">
-            <p class="wi-hint">{{ t('Finds references that are only a link, looks the link up with Citoid and writes a citation template in the local names. Check every reference before saving.') }}</p>
+            <p class="wi-hint">{{ t('Check every reference before saving.') }}</p>
           </div>
         </div>
       </div>

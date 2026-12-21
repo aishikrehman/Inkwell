@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { checkItem, connectPage, createItemForPage, currentItem, edit, moveSitelink, normQid, pageStatus, planStrip, diff, WikiError, type SiteInfo } from '@wi/core';
 import { bad, body, revid, site, text, title, titles, tokenOf } from '../http';
@@ -5,7 +6,7 @@ import { logEdit } from '../edits';
 
 const WIKIDATA = 'wikidatawiki';
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const tag = (s: string) => `${s} · Wikimedia ToolKIT`;
+const tag = (s: string) => `${s} · ${SITE_NAME}`;
 
 function qid(v: unknown, name = 'item'): string {
   const q = typeof v === 'string' ? normQid(v) : null;

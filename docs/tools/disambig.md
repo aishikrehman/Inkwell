@@ -8,7 +8,7 @@ Fixes links to disambiguation pages, or removes repeated links. Core: `packages/
 | GET | /api/disambig/options?wiki=&title= | – | – | `{title, options: {target, description, missing, disambig, redirect}[]}` links of the disambiguation page, list entries first in page order |
 | GET | /api/disambig/pages?wiki=&limit= | – | – | `{titles, pairs: {page, dab}[], truncated}` from Special:DisambiguationPageLinks; 400 `{code:'nodisambig'}` when the wiki has no such report |
 | POST | /api/disambig/apply | – | `{wiki, text, choices: {start, end, raw, action: 'keep'|'unlink'|'retarget', to?}[]}` | `{text, applied, retargeted, unlinked, skipped}` (no edit) |
-| POST | /api/disambig/save | yes | `{wiki, title, text, baseRevid?, mode, retargeted, unlinked, dabs?: string[], summary?, minor?}` | `{revid, nochange, title, summary}`; automatic summary in the wiki's language, ends with "(Wikimedia ToolKIT)" |
+| POST | /api/disambig/save | yes | `{wiki, title, text, baseRevid?, mode, retargeted, unlinked, dabs?: string[], summary?, minor?}` | `{revid, nochange, title, summary}`; automatic summary in the wiki's language, ends with "(Inkwell)" |
 
 `LinkOccurrence` = `{id, start, end, raw, target, label, key, section, before, after, dab?, first?}`.
 

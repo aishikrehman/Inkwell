@@ -16,4 +16,4 @@ Uses the shared target wiki chooser.
 - Optional template (typed by the user, kept per wiki) is put at the top of the draft after the move, with `baserevid`.
 - Optional message: a new section on the creator's `User talk:` page; heading and text are the user's, `$1` = article title, `$2` = draft title, `{{subst:…}}` and `~~~~` work since it is normal wikitext. Kept per wiki in localStorage.
 - Review table with an example of the template and message before running; Pause/Stop and delay (default 5 s). Move, template edit and message are each logged in My edits (tool `drafts`).
-- Summaries (en/bn, else en): move reason "Moved to draft space", template "Added {{T}} to the draft", notice "Notice: [[A]] was moved to [[Draft:A]]", all with ` (Wikimedia ToolKIT)`.
+- Summaries (en/bn, else en): move reason "Moved to draft space", template "Added {{T}} to the draft", notice "Notice: [[A]] was moved to [[Draft:A]]", all with ` (Inkwell)`.

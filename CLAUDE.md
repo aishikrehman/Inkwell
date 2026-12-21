@@ -1,6 +1,6 @@
 # WikiImporter notes
 
-One site, two tools for any Wikimedia wiki: **Link Fixer** (rewrites links, categories and templates on a target wiki to local pages found through a source wiki + Wikidata) and **Importer** (copies pages from a source wiki, optional MinT/Google translation of templates, sets the Wikidata sitelink). Replaces the bnwiki user script `ব্যবহারকারী:Aishik Rehman/scripts/WikiImporter.js`. Same stack and conventions as Zury (`D:\@Claude\Zury`): Vue 3 + Vite web, Fastify API, BullMQ worker, Prisma on MariaDB, Wikimedia OAuth (1.0a or 2).
+One site (name from `WI_SITE_NAME`, now Inkwell), two tools for any Wikimedia wiki: **Link Fixer** (rewrites links, categories and templates on a target wiki to local pages found through a source wiki + Wikidata) and **Importer** (copies pages from a source wiki, optional MinT/Google translation of templates, sets the Wikidata sitelink). Replaces the bnwiki user script `ব্যবহারকারী:Aishik Rehman/scripts/WikiImporter.js`. Same stack and conventions as Zury (`D:\@Claude\Zury`): Vue 3 + Vite web, Fastify API, BullMQ worker, Prisma on MariaDB, Wikimedia OAuth (1.0a or 2).
 
 ## Commands
 
@@ -39,11 +39,11 @@ UI (whole site, gadget and editor): easy to understand, each part easy to tell a
 - Tested in the user's Chrome: OAuth 1.0a login round trip works (Zury local consumer), analyze on bnwiki "রবীন্দ্রনাথ ঠাকুর" gives 21 changes, diff works, import/prepare works. Fixed HTTP 414 on long title lists: `call`/`authedCall` switch to POST when the query passes 1800 chars.
 - Run both dev servers from the user's Terminal panel (Claude's sandbox can't reach Wikimedia, nor a server started outside it).
 - Added a landing page (`/`, Play Store style) and started CatSyncer as a third tool (port of `meta:User:Aishik Rehman/Tools/catSyncer.js`, route `/catsync`).
-- Site renamed "Wikimedia ToolKIT". Tools live at /tool/linkfixer, /tool/importer, /tool/kitcat; /tools lists them; wiki-style pages at /wiki/Special:MyEdits, /wiki/Special:Preferences, /wiki/Help:Contents.
+- Site renamed "Inkwell". Tools live at /tool/linkfixer, /tool/importer, /tool/kitcat; /tools lists them; wiki-style pages at /wiki/Special:MyEdits, /wiki/Special:Preferences, /wiki/Help:Contents.
 - UI: the user asked for Zury's UI on the whole site (replacing the Vector 2022 attempt). Styles come from Zury's zury.css.
 - Added: automatic page lists (core `lists.ts`, 19 pywikibot-like sources, `/api/lists`, `PageListPicker`), kitCat (`categories.ts`, `catsync.ts`, `/api/cat/*`), My edits log (`Edit` table, `/api/myedits`), public `/api/v1/*` + on-wiki gadget (`apps/gadget`), core tests (`npm test`, 56 pass, offline with a fake fetch), Toolforge docs (README, docs/DEPLOY.md).
 - Sidebar interlanguage links (`[[en:X]]` without a leading colon) are never rewritten.
 - Nine more tools (labels, tagger, reffill, wdmerge, sitelinks, filebatch, wsindex, batchedit, disambig) built by agents from `docs/NEW-TOOLS-BRIEF.md`, wired in with `scripts/integrate-tool.cjs <id> <Page> "<Title>" [nochooser]`, `scripts/add-registry.cjs <json>` and `scripts/merge-bn.cjs` (merges `packages/shared/i18n/parts/*.bn.json`). Router meta `chooser: false` hides the shared wiki chooser.
 - Speed: core `cache.ts` (TTL cache, `pmap`, cleared on edits via `pageChanged`), parallel lookups in `resolve.ts`, Link Fixer analyses two pages ahead, API responses compressed, wiki list cached in the browser.
 - Wikimedia colours (`--wm-red/green/blue`, `data-wm`) per tool category; Width option (Standard/Wide); top bar has a Tools mega menu with every tool by category.
-- Code lives in the private repo github.com/aishikrehman/Wikimedia-ToolKIT (not in `wikimedia` or `AishikBot-Private`, which are only idea sources).
+- Code lives in the private repo github.com/aishikrehman/Inkwell (not in `wikimedia` or `AishikBot-Private`, which are only idea sources).

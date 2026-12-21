@@ -13,7 +13,7 @@ import CatLookup from './CatLookup.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import PlanReview from './PlanReview.vue';
 import SettingsPanel from './SettingsPanel.vue';
-import { belowList, buildPlan, catPrefix, useBatch, useBelow, useNamespaces, useSettings, type BaseSettings, type CatOp, type PlanItem, type Tidy } from './shared';
+import { belowList, siteBelow, buildPlan, catPrefix, useBatch, useBelow, useNamespaces, useSettings, type BaseSettings, type CatOp, type PlanItem, type Tidy } from './shared';
 
 type Action = 'add' | 'move' | 'remove' | 'tidy';
 interface BulkSettings extends BaseSettings { action: Action; from: string; to: string; sortkey: string; removeDone: boolean; sort: boolean; keepInPlace: boolean; removeRed: boolean; minor: boolean }
@@ -58,7 +58,7 @@ function planned(): { ops: CatOp[]; tidy: Tidy | null } {
   if (s.action === 'move') return { ops: [{ op: 'rename', from: s.from, to: s.to }], tidy: null };
   if (s.action === 'remove') return { ops: [{ op: 'remove', name: s.from }], tidy: null };
   const tidy: Tidy = {};
-  if (s.sort) { tidy.sort = true; tidy.keepInPlace = s.keepInPlace; tidy.below = belowList(belowText.value); }
+  if (s.sort) { tidy.sort = true; tidy.keepInPlace = s.keepInPlace; tidy.below = belowList(belowText.value, targetWiki.value?.dbname); }
   if (s.removeRed) tidy.removeRed = true;
   return { ops: [], tidy };
 }
@@ -139,6 +139,7 @@ async function review() {
       <label class="form-check"><input v-model="s.minor" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Minor edit') }}</span></label>
       <ZField :label="t('Templates that stay below categories')" :help="t('For this wiki; comma or one per line. Templates whose name ends in -stub always stay below.')">
         <textarea v-model="belowText" class="form-control" rows="2" spellcheck="false"></textarea>
+        <p v-if="siteBelow(targetWiki?.dbname).length" class="wi-hint mt-1 mb-0">{{ t('Also from MediaWiki:{site}.json: {names}', { names: siteBelow(targetWiki?.dbname).join(', ') }) }}</p>
       </ZField>
     </SettingsPanel>
 

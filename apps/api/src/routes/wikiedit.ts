@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   analyze, applyLinkChoices, applyRefs, applyRulesLimited, applyTags, citeTemplatesFor, compareTexts, editTextCategories, interlanguageTemplates, loadForEdit, normalizeTagSet,
-  pageItem, proposeRefs, saveEdit, suggestTitles, tagAliasesFor, textCategories, textDisambigLinks, toolSummary, translateTexts, validateRules, withSuffix, WikiError,
+  pageItem, proposeRefs, replaceFile, saveEdit, suggestTitles, tagAliasesFor, textCategories, textDisambigLinks, textRedirectLinks, toolSummary, translateTexts, validateRules, withSuffix, WikiError,
   type CatOp, type LinkChoice, type TidyOptions, type ToolUse, type WatchMode,
 } from '@wi/core';
 import { logEdit } from '../edits';
@@ -38,6 +38,7 @@ function tidy(v: unknown): TidyOptions | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   const out: TidyOptions = { sort: o.sort === true, keepInPlace: o.keepInPlace === true, removeRed: o.removeRed === true };
+  if (Array.isArray(o.below)) out.below = o.below.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 50).map((x) => x.trim().slice(0, 255));
   if (o.defaultsort === null || typeof o.defaultsort === 'string') out.defaultsort = typeof o.defaultsort === 'string' ? o.defaultsort.slice(0, 255) : null;
   return out.sort || out.removeRed || out.defaultsort !== undefined ? out : null;
 }
@@ -74,6 +75,7 @@ function toolUse(v: unknown): ToolUse {
   return {
     links: count(o.links), catsAdded: count(o.catsAdded), catsRemoved: count(o.catsRemoved), catsChanged: count(o.catsChanged), catsSorted: o.catsSorted === true,
     defaultsort: o.defaultsort === true, refs: count(o.refs), tagsAdded: list(o.tagsAdded), tagsRemoved: list(o.tagsRemoved), rules: list(o.rules), dabs: count(o.dabs), translated: count(o.translated),
+    files: count(o.files), redirects: count(o.redirects), imported: str(o.imported, 120) || undefined, ocr: o.ocr === true,
   };
 }
 
@@ -166,6 +168,24 @@ export default async function wikieditRoutes(app: FastifyInstance) {
     const content = sized(b.text);
     if (b.choices !== undefined) return applyLinkChoices(content, linkChoices(b.choices), target);
     return textDisambigLinks(target, content);
+  });
+
+  app.post('/api/wikiedit/redirects', async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    const content = sized(b.text);
+    if (b.choices !== undefined) return applyLinkChoices(content, linkChoices(b.choices), target);
+    return textRedirectLinks(target, content, str(b.title, 255));
+  });
+
+  app.post('/api/wikiedit/fileusage', async (req) => {
+    const b = body(req);
+    const target = await site(b.wiki);
+    const from = str(b.from, 255);
+    const to = str(b.to, 255);
+    if (!from || !to) throw bad('Give the old and the new file name.');
+    if (/[#<>[\]{}|\n]/.test(from + to)) throw bad('A file name has characters that cannot be in a file name.');
+    return replaceFile(target, sized(b.text), from, to);
   });
 
   app.post('/api/wikiedit/translate', async (req) => {

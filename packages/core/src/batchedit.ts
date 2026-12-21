@@ -1,4 +1,3 @@
-import vm from 'node:vm';
 import { catSyntax, normCat } from './categories';
 import { WikiError } from './http';
 import { readPage } from './pages';
@@ -229,17 +228,6 @@ export function applyRules(text: string, rules: Rule[], opts: ApplyOptions = {})
   return { text: cur, changed: cur !== text, hits };
 }
 
-export function applyRulesLimited(text: string, rules: Rule[], opts: ApplyOptions = {}, timeoutMs = 3000): ApplyResult {
-  const box = { run: () => applyRules(text, rules, opts), out: null as ApplyResult | null };
-  try {
-    vm.runInNewContext('box.out = box.run()', { box }, { timeout: timeoutMs });
-  } catch (e) {
-    if ((e as { code?: string })?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' || /timed out/i.test(String((e as Error)?.message))) throw new Error('The rules took too long on this page (a regular expression may be too slow).');
-    throw e;
-  }
-  return box.out!;
-}
-
 export function validateRules(input: unknown, max = 100): Rule[] {
   const list = Array.isArray(input) ? input : input && typeof input === 'object' && Array.isArray((input as { rules?: unknown }).rules) ? (input as { rules: unknown[] }).rules : null;
   if (!list) throw new Error('Give a list of rules.');
@@ -299,15 +287,6 @@ export const RULE_PACKS: RulePack[] = [
     rules: [{ name: 'duplicate categories', kind: 'dupcats' }],
   },
 ];
-
-export interface BatchPage { title: string; revid: number; timestamp: string; oldText: string; text: string; changed: boolean; hits: RuleHit[] }
-
-export async function batchEditPage(site: SiteInfo, title: string, rules: Rule[]): Promise<BatchPage | null> {
-  const page = await readPage(site, title);
-  if (!page) return null;
-  const r = applyRulesLimited(page.text, rules, { site });
-  return { title: page.title, revid: page.revid, timestamp: page.timestamp, oldText: page.text, text: r.text, changed: r.changed, hits: r.hits };
-}
 
 export async function readRulesPage(site: SiteInfo, title: string): Promise<{ title: string; name: string | null; rules: Rule[] }> {
   const page = await readPage(site, title, true);

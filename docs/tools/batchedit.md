@@ -8,7 +8,7 @@ AWB/JWB-style find and replace over a list of pages. Core: `packages/core/src/ba
 | POST | /api/batchedit/test | – | `{wiki?, text (≤ 2 MB), rules: Rule[]}`; `wiki` only needed for `dupcats` | `{text, changed, hits: RuleHit[]}`; 400 `{code:'badrules'}` / `{code:'slowrules'}` |
 | POST | /api/batchedit/page | – | `{wiki, title, rules: Rule[]}` | `{title, revid, timestamp, oldText, text, changed, hits}`; 404 `{code:'missingtitle'}` |
 | GET | /api/batchedit/rules?wiki=&title= | – | – | `{title, name, rules}` read from an on-wiki JSON page (redirects followed); 400 `{code:'badrules'}` |
-| POST | /api/batchedit/save | yes | `{wiki, title, text, baseRevid?, summary?, rules?: string[] /* names of rules that changed the page */, changes?, minor?}` | `{revid, nochange, title, summary}`; summary defaults to "Batch edit: <rule names> (Wikimedia ToolKIT)" in the wiki's language |
+| POST | /api/batchedit/save | yes | `{wiki, title, text, baseRevid?, summary?, rules?: string[] /* names of rules that changed the page */, changes?, minor?}` | `{revid, nochange, title, summary}`; summary defaults to "Batch edit: <rule names> (Inkwell)" in the wiki's language |
 
 `Rule` = `{kind: 'plain'|'regex'|'dupcats', name?, find?, replace?, flags? ('imsu', g is always on), enabled? = true, mainOnly? = false}` (≤ 100 rules).
 `RuleHit` = `{index, name, count, blocked?, error?}`.

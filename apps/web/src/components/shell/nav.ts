@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import { TOOLS as REGISTRY } from '@/lib/tools';
 
 export interface NavPage {
@@ -26,11 +27,12 @@ export const TOOLS: NavPage[] = REGISTRY.filter((x) => x.category !== 'lists').m
 }));
 
 export const WIKI_PAGES: NavPage[] = [
-  { name: 'main', path: '/', label: 'Main Page', description: 'Wikimedia ToolKIT', icon: 'home' },
+  { name: 'main', path: '/', label: 'Main Page', description: SITE_NAME, icon: 'home' },
   { name: 'tools', path: '/tools', label: 'All tools', description: 'Every tool, with filters', icon: 'apps' },
   { name: 'specialpages', path: '/wiki/Special:SpecialPages', label: 'Special pages', description: 'All tools and pages', icon: 'list-details' },
   { name: 'myedits', path: '/wiki/Special:MyEdits', label: 'My edits', description: 'Edits saved with these tools', icon: 'history' },
   { name: 'preferences', path: '/wiki/Special:Preferences', label: 'Preferences', description: 'Appearance and tool defaults', icon: 'settings' },
+  { name: 'gadget', path: '/wiki/Special:Gadget', label: 'Install on a wiki', description: 'Use the tools on any wiki', icon: 'puzzle' },
   { name: 'help', path: '/wiki/Help:Contents', label: 'Help', description: 'How the tools work', icon: 'help-circle' },
 ];
 

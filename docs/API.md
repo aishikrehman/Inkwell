@@ -57,3 +57,30 @@ These are for the on-wiki gadget and other tools (`apps/gadget`). They are read-
 | POST | /api/v1/lists | 30 | as `/api/lists` (`limit` ≤ 5000), without `watchlist` | as `/api/lists` |
 | POST | /api/v1/import/prepare | 20 | as `/api/import/prepare` | `ImportDraft` |
 | GET | /gadget/ToolKIT.js, /gadget/ToolKIT.css | 120 | – | the gadget files from `apps/gadget`, `Cache-Control: public, max-age=300`, `Access-Control-Allow-Origin: *` |
+| POST | /api/v1/transform/:id | 60 | `{wiki, source?, title?, text, options?}`; body ≤ 2 MiB, `text` ≤ 2 MiB | `{text, changes: {kind, from, to, label?}[], summary, notes: string[], data?}`; never saves; 400 with `code` on bad input (`notool`, `nosource`, `noops`, `badrules`, `toolong`, …) |
+| GET, POST | /api/v1/:tool/:op | 60 | as the tool's own endpoint (query for GET, JSON for POST; either is converted to the other) | as `/api/<tool>/<op>`; 404 `{code:'notool'}` for anything not in the allowlist |
+| GET | /gadget/manifest.json | 120 | – | `{transforms: string[], tools: {id, name, short, path, editor?, wiki?}[]}` from `SURFACES`/`TOOL_INFO` in `packages/shared/src/surfaces.ts`, `Cache-Control: public, max-age=300`, `Access-Control-Allow-Origin: *` |
+
+### Transforms (`/api/v1/transform/:id`)
+
+One call runs one tool on the given wikitext and returns the new text; the summary is in the wiki's content language and ends with ` · Inkwell`. Unchanged text comes back with `changes: []`. The same code runs in the browser (`packages/core/src/browser.ts`, no auth, node built-ins or `process`), so the gadget can bundle it.
+
+| id | options |
+|---|---|
+| `linkfixer` | needs `source`; `FixOptions` keys, `extraWrappers` |
+| `kitcat` | `ops: CatOp[]` (`add`/`remove`/`rename`/`sortkey`), `tidy: {sort, keepInPlace, removeRed, defaultsort, below}` |
+| `reffill` | `picks: {raw, replacement}[]`, or nothing to fill every bare reference found (`accessDate`) |
+| `tagger` | `set` (default: found from Wikidata), `add`, `remove` (tag keys or names), `date`, `group` |
+| `disambig` | without `choices`: finds links to disambiguation pages (`data: {links, dabs}`); `choices: LinkChoice[]` applies them |
+| `batchedit` | `rules: Rule[]` or `pack` (a `RULE_PACKS` id); 3 s limit on the server |
+| `translate` | `engine` (`mint` default, `google`, `none`), `from` (default the source wiki's language), `to`; text ≤ 50 000 characters |
+| `fileusage` | `from`, `to` (file names, with or without namespace) |
+| `redirects` | bypasses every link to a redirect; or `choices: LinkChoice[]`; `data.redirects` lists `{from, to}` |
+| `recipes` | `recipe: Recipe` or `steps: {tool, options}[]` (≤ 20); runs the steps in order, `changes[].kind` is `<tool>:<kind>`, `data.steps` has each step's result or error |
+
+### Read-only aliases (`/api/v1/:tool/:op`)
+
+Forwarded with `app.inject` to `/api/<tool>/<op>` without cookies, so nothing runs as a logged-in user. `kitcat` and `importer` may be used for `cat` and `import`. Allowlist (method of the real endpoint):
+
+- GET: `cat/suggest`, `cat/page`, `cat/tree`, `cat/browse`, `cat/changes`, `reffill/templates`, `disambig/options`, `disambig/pages`, `batchedit/packs`, `batchedit/rules`, `redirects/links`, `redirects/exists`, `redirects/report`, `drafts/space`, `labels/languages`, `wsocr/index`, `wsindex/config`, `wsindex/status`, `wsindex/file`
+- POST: `cat/status`, `cat/analyze`, `cat/populate`, `reffill/scan`, `tagger/find`, `tagger/check`, `tagger/load`, `disambig/analyze`, `batchedit/test`, `fileusage/usage`, `fileusage/files`, `redirects/resolve`, `drafts/check`, `batchmove/check`, `welcome/users`, `welcome/preview`, `labels/load`, `labels/translate`, `labels/items`, `sitelinks/status`, `sitelinks/check`, `wdmerge/check`, `wdmerge/items`, `batchstatements/validate`, `batchstatements/labels`, `wsocr/ocr`, `wsocr/status`, `import/prepare`

@@ -35,7 +35,7 @@ function badRegex(r: Rule): boolean {
 
 <template>
   <fieldset class="wi-be-rules" :disabled="disabled">
-    <p v-if="!rules.length" class="wi-hint">{{ t('No rules yet. Add one or load a rule pack.') }}</p>
+    <p v-if="!rules.length" class="wi-hint">{{ t('No rules yet.') }}</p>
     <div v-for="(r, i) in rules" :key="i" class="wi-be-rule" :class="{ 'is-off': r.enabled === false }">
       <div class="wi-be-rule-head">
         <label class="form-check m-0"><input v-model="r.enabled" class="form-check-input" type="checkbox" :aria-label="t('Use this rule')" /><span class="form-check-label">{{ i + 1 }}</span></label>
@@ -44,7 +44,7 @@ function badRegex(r: Rule): boolean {
           <option value="regex">{{ t('Regular expression') }}</option>
           <option value="dupcats">{{ t('Remove duplicate categories') }}</option>
         </select>
-        <input v-model="r.name" class="form-control form-control-sm wi-grow" :placeholder="t('Name (optional, used in the summary)')" :aria-label="t('Rule name')" />
+        <input v-model="r.name" class="form-control form-control-sm wi-grow" :placeholder="t('Name (optional)')" :aria-label="t('Rule name')" />
         <button type="button" class="btn btn-sm btn-icon" :title="t('Move up')" :aria-label="t('Move up')" :disabled="i === 0" @click="move(i, -1)"><i class="ti ti-arrow-up"></i></button>
         <button type="button" class="btn btn-sm btn-icon" :title="t('Move down')" :aria-label="t('Move down')" :disabled="i === rules.length - 1" @click="move(i, 1)"><i class="ti ti-arrow-down"></i></button>
         <button type="button" class="btn btn-sm btn-icon btn-ghost-danger" :title="t('Remove')" :aria-label="t('Remove')" @click="remove(i)"><i class="ti ti-x"></i></button>
@@ -55,13 +55,13 @@ function badRegex(r: Rule): boolean {
           <input v-model="r.replace" class="form-control form-control-sm wi-mono" :placeholder="t('Replace with')" :aria-label="t('Replace with')" spellcheck="false" />
         </div>
         <div class="wi-row wi-be-opts">
-          <label class="form-check m-0"><input v-model="r.mainOnly" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Only in the main text') }}</span></label>
+          <label class="form-check m-0" :title="t(HELP)"><input v-model="r.mainOnly" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Only in the main text') }}</span></label>
           <label v-if="r.kind === 'plain'" class="form-check m-0"><input class="form-check-input" type="checkbox" :checked="(r.flags || '').includes('i')" @change="r.flags = ($event.target as HTMLInputElement).checked ? 'i' : ''" /><span class="form-check-label">{{ t('Ignore case') }}</span></label>
           <label v-else class="wi-row wi-be-flags"><span class="wi-hint">{{ t('Flags') }}</span><input v-model="r.flags" class="form-control form-control-sm wi-mono" placeholder="ims" maxlength="4" /></label>
         </div>
         <p v-if="badRegex(r)" class="wi-hint text-danger">{{ t('This is not a valid regular expression.') }}</p>
       </template>
-      <p v-else class="wi-hint">{{ t("Keeps the first of each category and removes the repeats, in any of the wiki's names for the category namespace.") }}</p>
+      <p v-else class="wi-hint">{{ t('Removes repeated categories.') }}</p>
     </div>
     <div class="wi-actions">
       <button type="button" class="btn btn-sm" @click="add('plain')"><i class="ti ti-plus me-1"></i>{{ t('Plain rule') }}</button>
@@ -72,7 +72,6 @@ function badRegex(r: Rule): boolean {
         <button type="button" class="btn btn-sm btn-ghost-danger" @click="rules = []"><i class="ti ti-trash me-1"></i>{{ t('Clear') }}</button>
       </template>
     </div>
-    <p class="wi-hint">{{ t(HELP) }}</p>
   </fieldset>
 </template>
 

@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import '@wi/db';
 import { oauthVersion } from '@wi/core';
 import { buildApp } from './app';
@@ -10,7 +11,7 @@ buildApp()
     await app.listen({ port, host });
     void import('@wi/core').then((c) => c.wikis().catch(() => undefined));
     const v = oauthVersion();
-    app.log.info(`Wikimedia ToolKIT API on ${host}:${port}; login with OAuth ${v === 2 ? '2.0' : v === 1 ? '1.0a' : '(not set up)'}.`);
+    app.log.info(`${SITE_NAME} API on ${host}:${port}; login with OAuth ${v === 2 ? '2.0' : v === 1 ? '1.0a' : '(not set up)'}.`);
     const stop = async () => {
       await app.close();
       process.exit(0);
@@ -19,6 +20,6 @@ buildApp()
     process.once('SIGINT', stop);
   })
   .catch((err) => {
-    console.error('Wikimedia ToolKIT API could not start:', err);
+    console.error(`${SITE_NAME} API could not start:`, err);
     process.exit(1);
   });

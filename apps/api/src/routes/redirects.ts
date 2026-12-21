@@ -1,9 +1,10 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { edit, retargetCheck, readPage, redirectLinks, redirectTargetOf, redirectReport, resolveRedirects, retargetText, tagRedirectText, WikiError } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, revid, site, title, titles, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const AUTO: Record<string, { double: string; broken: string; tag: string }> = {
   en: { double: 'Fixed double redirect to [[{to}]]', broken: 'Fixed broken redirect to [[{to}]]', tag: 'Tagged broken redirect with {{{tag}}}' },
   bn: { double: 'দ্বি-পুনর্নির্দেশ ঠিক করা হয়েছে: [[{to}]]', broken: 'ভাঙা পুনর্নির্দেশ ঠিক করা হয়েছে: [[{to}]]', tag: 'ভাঙা পুনর্নির্দেশে {{{tag}}} যোগ করা হয়েছে' },

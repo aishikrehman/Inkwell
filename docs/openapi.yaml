@@ -1,0 +1,578 @@
+openapi: 3.1.0
+info:
+  title: Inkwell public API
+  version: 1.0.0
+  summary: Read-only lookups and text transforms for any Wikimedia wiki.
+  description: |
+    The public API behind the Inkwell gadget. No login is needed and nothing is ever saved to a wiki:
+    every call returns new wikitext, lists or checks, and the caller saves with its own wiki session.
+
+    Browsers may call it from Wikimedia origins (`*.wikipedia.org`, `www.wikidata.org`, `*.wikimedia.org` and the
+    other project domains); other origins get no CORS headers. Every endpoint is rate limited per IP address
+    (the limit per minute is given in each operation as `x-rate-limit`).
+
+    Wikis are named by database name (`enwiki`, `bnwiki`, `commonswiki`, `wikidatawiki`). Errors are JSON:
+    `{ "error": "Readable message.", "code": "machinecode" }` with a 4xx or 5xx status.
+  license:
+    name: MIT
+servers:
+  - url: https://inkwell.toolforge.org
+    description: Toolforge
+  - url: http://127.0.0.1:5000
+    description: Local development
+tags:
+  - name: Wikis
+    description: Wikis known to the tool.
+  - name: Transforms
+    description: One call per text tool. Send wikitext, get new wikitext back.
+  - name: Recipes
+    description: Several transforms in a row.
+  - name: Checks
+    description: Read-only checks of a page.
+  - name: Lookups
+    description: Page lists, link analysis and import drafts.
+paths:
+  /api/v1/wikis:
+    get:
+      tags: [Wikis]
+      operationId: listWikis
+      summary: List every wiki
+      description: All open Wikimedia wikis from the site matrix, sorted by database name. Cached for an hour.
+      x-rate-limit: 30
+      responses:
+        '200':
+          description: The wikis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wikis]
+                properties:
+                  wikis:
+                    type: array
+                    items: { $ref: '#/components/schemas/Wiki' }
+              example:
+                wikis:
+                  - { dbname: bnwiki, url: 'https://bn.wikipedia.org', lang: bn, name: 'Wikipedia (bn)' }
+                  - { dbname: enwiki, url: 'https://en.wikipedia.org', lang: en, name: 'Wikipedia (en)' }
+  /api/v1/wrappers:
+    get:
+      tags: [Lookups]
+      operationId: listWrappers
+      summary: Interlanguage-link templates of a wiki
+      description: Names of the local templates that wrap red links with an interlanguage link (the local copy of enwiki's Template:Interlanguage link and its redirects), found through Wikidata.
+      x-rate-limit: 60
+      parameters:
+        - $ref: '#/components/parameters/WikiQuery'
+      responses:
+        '200':
+          description: Template names without the namespace.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  names: { type: array, items: { type: string } }
+              example: { names: [ 'আন্তঃভাষা সংযোগ', 'ill' ] }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/transform/{id}:
+    post:
+      tags: [Transforms]
+      operationId: transform
+      summary: Run one text tool on wikitext
+      description: |
+        Runs one tool on the given wikitext and returns the new text, the list of changes and an edit summary in the
+        wiki's content language. When there is nothing to do, `text` is unchanged and `changes` is empty.
+
+        Options per tool:
+
+        | id | options |
+        |---|---|
+        | `linkfixer` | the Link Fixer switches (`links`, `linksViaRedirect`, `cats`, `catsViaRedirect`, `templates`, `templatesViaRedirect`, `renameAllTemplates`, booleans), `extraWrappers` (template names). Needs `source`. |
+        | `kitcat` | `ops`: list of category changes (`{op:"add",name,sortkey?}`, `{op:"remove",name}`, `{op:"rename",from,to}`, `{op:"sortkey",name,sortkey}`), at most 100; `tidy`: `{sort, keepInPlace, removeRed, below[], defaultsort}`. One of the two is needed. |
+        | `reffill` | `accessDate` (text for the access-date parameter), or `picks`: `[{raw, replacement}]` to apply chosen references. |
+        | `tagger` | `add`, `remove` (tag template names), `date` (value for the date parameter), `group` (put tags in a multiple-issues template, default true), `set` (a tag set; default found from enwiki through Wikidata). |
+        | `disambig` | without `choices`: lists links to disambiguation pages in `data`; with `choices`: `[{start, end, raw, action: keep\|unlink\|retarget, to?}]`. |
+        | `batchedit` | `rules` (find-and-replace rules) or `pack` (the id of a built-in rule pack). |
+        | `translate` | `engine` (`mint`, default, or `google`), `from` (default: the source wiki's language), `to` (default: the wiki's language). At most 50 000 characters. |
+        | `fileusage` | `from`, `to`: the old and new file names. |
+        | `redirects` | none: links to redirects are changed to their targets. |
+      x-rate-limit: 30
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The tool.
+          schema:
+            type: string
+            enum: [linkfixer, kitcat, reffill, tagger, disambig, batchedit, translate, fileusage, redirects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransformRequest' }
+            examples:
+              linkfixer:
+                summary: Link Fixer, enwiki to bnwiki
+                value: { wiki: bnwiki, source: enwiki, title: 'ঢাকা', text: "[[Paris]] is in [[France]].\n[[Category:Capitals]]", options: { renameAllTemplates: false } }
+              kitcat:
+                summary: Add and sort categories
+                value: { wiki: enwiki, title: Dhaka, text: "Text.\n[[Category:Cities]]", options: { ops: [ { op: add, name: 'Capitals in Asia' } ], tidy: { sort: true } } }
+              tagger:
+                summary: Add a maintenance tag
+                value: { wiki: enwiki, title: Example, text: 'Text.', options: { add: [ 'Citation needed' ], date: 'December 2026' } }
+              fileusage:
+                summary: Replace a file
+                value: { wiki: bnwiki, title: 'ঢাকা', text: '[[File:Old.jpg|thumb]]', options: { from: 'Old.jpg', to: 'New.jpg' } }
+      responses:
+        '200':
+          description: The new text.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransformResult' }
+              example:
+                text: "[[প্যারিস]] is in [[ফ্রান্স]].\n[[বিষয়শ্রেণী:রাজধানী]]"
+                changes:
+                  - { kind: link, from: Paris, to: 'প্যারিস' }
+                  - { kind: link, from: France, to: 'ফ্রান্স' }
+                  - { kind: category, from: Capitals, to: 'রাজধানী' }
+                summary: '৩টি সংযোগ ঠিক করা হয়েছে · Inkwell'
+                notes: []
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/recipe:
+    post:
+      tags: [Recipes]
+      operationId: runRecipe
+      summary: Run several transforms in a row
+      description: |
+        Runs up to 20 transform steps on the text, each on the output of the one before. A step that fails is
+        reported in `steps` and the next steps still run. `summary` joins the summaries of the steps that changed
+        something.
+      x-rate-limit: 20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wiki, text, recipe]
+              properties:
+                wiki: { type: string, description: Database name of the wiki the text is on. }
+                source: { type: string, description: Source wiki, for steps that need one (linkfixer, translate). }
+                title: { type: string }
+                text: { type: string }
+                recipe: { $ref: '#/components/schemas/Recipe' }
+            example:
+              wiki: bnwiki
+              source: enwiki
+              title: 'ঢাকা'
+              text: "[[Paris]]<ref>https://example.org/</ref>\n[[Category:B]]\n[[Category:A]]"
+              recipe:
+                name: Tidy an imported article
+                steps:
+                  - { tool: linkfixer, options: {} }
+                  - { tool: reffill, options: {} }
+                  - { tool: kitcat, options: { tidy: { sort: true } } }
+      responses:
+        '200':
+          description: The text after every step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeResult' }
+              example:
+                text: "[[প্যারিস]]<ref>{{ওয়েব উদ্ধৃতি|url=https://example.org/|title=Example}}</ref>\n[[বিষয়শ্রেণী:A]]\n[[বিষয়শ্রেণী:B]]"
+                changed: true
+                changes: 3
+                steps:
+                  - { index: 0, tool: linkfixer, skipped: false, changed: true, changes: [ { kind: link, from: Paris, to: 'প্যারিস' } ], notes: [], summary: '১টি সংযোগ ঠিক করা হয়েছে · Inkwell', error: null, code: null }
+                  - { index: 1, tool: reffill, skipped: false, changed: true, changes: [], notes: [], summary: '…', error: null, code: null }
+                  - { index: 2, tool: kitcat, skipped: false, changed: true, changes: [ { kind: sort, from: '', to: '' } ], notes: [], summary: '…', error: null, code: null }
+                summary: '…'
+                notes: []
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/health:
+    get:
+      tags: [Checks]
+      operationId: pageHealth
+      summary: Check the health of a page
+      description: |
+        Read-only checks of one page (for example missing Wikidata sitelink, red links with a local equivalent,
+        red categories, links to redirects or disambiguation pages, bare references) and which tool fixes each one.
+      x-rate-limit: 30
+      parameters:
+        - $ref: '#/components/parameters/WikiQuery'
+        - name: title
+          in: query
+          required: true
+          schema: { type: string }
+          example: 'ঢাকা'
+        - name: source
+          in: query
+          required: false
+          description: Source wiki for checks that compare with another wiki.
+          schema: { type: string }
+          example: enwiki
+      responses:
+        '200':
+          description: The checks.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string }
+                  revid: { type: integer }
+                  checks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        label: { type: string }
+                        status: { type: string, enum: [ok, warning, problem] }
+                        count: { type: integer }
+                        tool: { type: string, description: The tool id that fixes it. }
+              example:
+                title: 'ঢাকা'
+                revid: 123456
+                checks:
+                  - { id: redlinks, label: Red links with a local page, status: warning, count: 3, tool: linkfixer }
+                  - { id: barerefs, label: Bare URL references, status: problem, count: 2, tool: reffill }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/{tool}/{op}:
+    parameters:
+      - name: tool
+        in: path
+        required: true
+        schema: { type: string }
+        example: disambig
+      - name: op
+        in: path
+        required: true
+        schema: { type: string }
+        example: find
+    get:
+      tags: [Lookups]
+      operationId: aliasGet
+      summary: Read-only tool endpoint (GET)
+      description: |
+        Forwards to the tool's own non-saving endpoint `/api/<tool>/<op>` with the same query and answer. Only an
+        explicit list of lookups, checks, previews and OCR is open here; saving endpoints and anything that needs
+        a login are never exposed, and other names give 404.
+      x-rate-limit: 30
+      responses:
+        '200':
+          description: The tool endpoint's own answer.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Lookups]
+      operationId: aliasPost
+      summary: Read-only tool endpoint (POST)
+      description: As the GET form, with a JSON body.
+      x-rate-limit: 30
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+            example: { wiki: bnwiki, titles: [ 'ঢাকা' ] }
+      responses:
+        '200':
+          description: The tool endpoint's own answer.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/analyze:
+    post:
+      tags: [Lookups]
+      operationId: analyze
+      summary: Find links to change (Link Fixer)
+      description: |
+        The Link Fixer's analysis of a page or of given text: which links, categories and templates point to pages
+        that are missing or redirects on the wiki and have a local page through Wikidata. Give `text`, or `title` to
+        read the current page.
+      x-rate-limit: 60
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wiki, source]
+              properties:
+                wiki: { type: string }
+                source: { type: string }
+                title: { type: string }
+                text: { type: string, maxLength: 2097152 }
+                extraWrappers: { type: array, items: { type: string }, description: Extra red-link templates of this wiki. }
+                skip:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    properties:
+                      kind: { type: string, enum: [link, category, template, wrapper] }
+                      from: { type: string }
+                options: { $ref: '#/components/schemas/FixOptions' }
+            example: { wiki: bnwiki, source: enwiki, title: 'রবীন্দ্রনাথ ঠাকুর' }
+      responses:
+        '200':
+          description: The new text and the changes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string, description: Only when the page was read. }
+                  revid: { type: integer, description: Only when the page was read. }
+                  text: { type: string }
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: { type: string, enum: [link, category, template, wrapper] }
+                        from: { type: string }
+                        to: { type: string }
+                        viaRedirect: { type: boolean }
+                  missing:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title: { type: string }
+                        resolved: { type: string }
+                        qid: { type: string }
+                        ns: { type: integer }
+                        suggested: { type: string }
+              example:
+                title: 'রবীন্দ্রনাথ ঠাকুর'
+                revid: 7654321
+                text: '…'
+                changes: [ { kind: link, from: Calcutta, to: 'কলকাতা', viaRedirect: false } ]
+                missing: [ { title: Jorasanko Thakur Bari, resolved: Jorasanko Thakur Bari, qid: Q6280163, ns: 0, suggested: 'জোড়াসাঁকো ঠাকুরবাড়ি' } ]
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/lists:
+    post:
+      tags: [Lookups]
+      operationId: pageList
+      summary: Make a page list
+      description: Pages from one of the list sources (category members, search, backlinks, special pages, PetScan and more), up to 5000 titles. `mapTo` turns the titles into their pages on another wiki through Wikidata.
+      x-rate-limit: 30
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wiki, kind]
+              properties:
+                wiki: { type: string }
+                kind:
+                  type: string
+                  enum: [category, intersection, embeddedin, backlinks, linksfrom, search, prefix, usercontribs, newpages, recentchanges, random, fileusage, filesonpage, templatesonpage, categoriesonpage, special, petscan, wanted]
+                limit: { type: integer, default: 500, maximum: 5000 }
+                mapTo: { type: string, description: Database name of a wiki to map the titles to. }
+                params:
+                  type: object
+                  properties:
+                    title: { type: string }
+                    query: { type: string }
+                    user: { type: string }
+                    depth: { type: integer }
+                    days: { type: integer }
+                    from: { type: string }
+                    to: { type: string }
+                    onlyNew: { type: boolean }
+                    psid: { type: string, description: PetScan query id. }
+                    wanted: { type: string, enum: [templates, categories, pages] }
+                    special: { type: string, example: Uncategorizedpages }
+                    titles: { type: array, maxItems: 5, items: { type: string } }
+                    namespaces: { type: array, items: { type: integer } }
+                    filter:
+                      type: object
+                      properties:
+                        include: { type: string }
+                        exclude: { type: string }
+                        redirects: { type: string, enum: [only, none, any] }
+            example: { wiki: enwiki, kind: category, params: { title: 'Category:Capitals in Asia', depth: 0 }, limit: 50, mapTo: bnwiki }
+      responses:
+        '200':
+          description: The titles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  titles: { type: array, items: { type: string } }
+                  truncated: { type: boolean }
+              example: { titles: [ 'ঢাকা', 'টোকিও' ], truncated: false }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/v1/import/prepare:
+    post:
+      tags: [Lookups]
+      operationId: prepareImport
+      summary: Prepare a page import
+      description: Reads a page on the source wiki and returns the text for the target wiki, with links changed to local pages and, if asked, templates translated. Nothing is saved.
+      x-rate-limit: 20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wiki, source, title]
+              properties:
+                wiki: { type: string, description: The target wiki. }
+                source: { type: string }
+                title: { type: string, description: The title on the source wiki. }
+                engine: { type: string, enum: [none, mint, google], default: none }
+                translateTitle: { type: boolean, default: false }
+            example: { wiki: bnwiki, source: enwiki, title: 'Template:Infobox river', engine: mint, translateTitle: false }
+      responses:
+        '200':
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sourceTitle: { type: string }
+                  sourceRevid: { type: integer }
+                  qid: { type: [string, 'null'] }
+                  ns: { type: integer }
+                  nsName: { type: string }
+                  title: { type: string }
+                  existing: { type: [string, 'null'], description: The title of an existing page on the target wiki, if any. }
+                  text: { type: string }
+                  analysis: { type: object }
+                  summary: { type: string }
+              example: { sourceTitle: 'Template:Infobox river', sourceRevid: 1200000000, qid: Q5831724, ns: 10, nsName: 'টেমপ্লেট', title: 'টেমপ্লেট:Infobox river', existing: null, text: '…', analysis: { changes: [], missing: [] }, summary: '…' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/openapi.yaml:
+    get:
+      tags: [Wikis]
+      operationId: openapi
+      summary: This document
+      x-rate-limit: 60
+      responses:
+        '200':
+          description: The OpenAPI 3.1 document.
+          content:
+            application/yaml:
+              schema: { type: string }
+components:
+  parameters:
+    WikiQuery:
+      name: wiki
+      in: query
+      required: true
+      description: Database name of the wiki.
+      schema: { type: string }
+      example: bnwiki
+  responses:
+    Error:
+      description: An error.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Give the source wiki.', code: nosource }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    Wiki:
+      type: object
+      required: [dbname, url, lang, name]
+      properties:
+        dbname: { type: string }
+        url: { type: string, format: uri }
+        lang: { type: string }
+        name: { type: string }
+    FixOptions:
+      type: object
+      properties:
+        links: { type: boolean, default: true }
+        linksViaRedirect: { type: boolean, default: true }
+        cats: { type: boolean, default: true }
+        catsViaRedirect: { type: boolean, default: true }
+        templates: { type: boolean, default: true }
+        templatesViaRedirect: { type: boolean, default: true }
+        renameAllTemplates: { type: boolean, default: false }
+    TransformRequest:
+      type: object
+      required: [wiki, text]
+      properties:
+        wiki: { type: string, description: Database name of the wiki the text is on. }
+        source: { type: string, description: Source wiki (needed by linkfixer; translate uses its language). }
+        title: { type: string, description: The page title, used by some tools for context. }
+        text: { type: string, maxLength: 2097152 }
+        options: { type: object, additionalProperties: true, description: Options of the tool, see the table above. }
+    Change:
+      type: object
+      required: [kind, from, to]
+      properties:
+        kind: { type: string, examples: [link, category, template, sortkey, tag, ref, rule, translate, file, redirect] }
+        from: { type: string }
+        to: { type: string }
+        label: { type: string }
+    TransformResult:
+      type: object
+      required: [text, changes, summary, notes]
+      properties:
+        text: { type: string }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        summary: { type: string, description: Edit summary in the wiki's content language. }
+        notes: { type: array, items: { type: string } }
+        data: { description: Extra data of some tools (linkfixer missing pages, disambig links, tagger present tags). }
+    RecipeStep:
+      type: object
+      required: [tool]
+      properties:
+        tool: { type: string, enum: [linkfixer, kitcat, reffill, tagger, disambig, batchedit, translate, fileusage, redirects] }
+        options: { type: object, additionalProperties: true }
+        enabled: { type: boolean, default: true }
+        label: { type: string }
+    Recipe:
+      type: object
+      required: [steps]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        steps: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/RecipeStep' } }
+    RecipeResult:
+      type: object
+      properties:
+        text: { type: string }
+        changed: { type: boolean }
+        changes: { type: integer }
+        summary: { type: string }
+        notes: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              tool: { type: string }
+              label: { type: string }
+              skipped: { type: boolean }
+              changed: { type: boolean }
+              changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+              notes: { type: array, items: { type: string } }
+              summary: { type: string }
+              error: { type: [string, 'null'] }
+              code: { type: [string, 'null'] }

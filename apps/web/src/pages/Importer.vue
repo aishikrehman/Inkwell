@@ -238,7 +238,7 @@ async function copyFailed() {
 
 <template>
   <div class="wi-tool">
-    <ZToolHead icon="download" wm="green" :description="t('Copies pages from the source wiki to the target wiki and changes their links to local pages.')" />
+    <ZToolHead icon="download" wm="green" :description="t('Copy pages from another wiki.')" />
     <ZSteps :step="step" :labels="['Pages', 'Options', 'Edit', 'Saved']" />
     <div class="wi-importer">
       <div class="wi-col">
@@ -255,7 +255,7 @@ async function copyFailed() {
             </div>
             <label class="form-check form-switch wi-flush-top">
               <input v-model="s.fromWanted" class="form-check-input" type="checkbox" />
-              <span class="form-check-label">{{ t("From the target wiki's wanted pages") }}<small class="form-hint d-block">{{ t('Lists pages the target wiki links to but does not have, as source-wiki titles.') }}</small></span>
+              <span class="form-check-label" :title="t('Lists pages the target wiki links to but does not have, as source-wiki titles.')">{{ t('From wanted pages') }}</span>
             </label>
             <PageListPicker :wiki="pickerWiki" :map-to="s.fromWanted ? sourceWiki?.dbname : undefined" :default-kind="s.fromWanted ? 'wanted' : undefined" @add="addTitles" @replace="replaceTitles" />
 
@@ -272,7 +272,7 @@ async function copyFailed() {
                 <button type="button" class="btn btn-sm btn-icon btn-ghost-danger" :aria-label="t('Remove')" :title="t('Remove')" @click="removeAt(i)"><i class="ti ti-trash"></i></button>
               </li>
             </ol>
-            <ZEmpty v-else icon="list-numbers" wm="green" :text="t('The queue is empty. Add titles above or get them automatically.')" />
+            <ZEmpty v-else icon="list-numbers" wm="green" :text="t('The queue is empty.')" />
 
             <ZField :label="t('Translation')" :disabled="running" class="mt-3">
               <div class="wi-inline-radios">
@@ -294,14 +294,14 @@ async function copyFailed() {
         <div class="card">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-history me-2"></i>{{ t('History') }}</h3></div>
           <div class="card-body">
-            <ZEmpty v-if="!log.length" icon="history" :text="t('Imported, skipped and failed pages are listed here.')" />
+            <ZEmpty v-if="!log.length" icon="history" :text="t('Nothing yet.')" />
             <template v-else>
               <LogToolbar v-model:filter="logFilter" v-model:search="logSearch" :statuses="logStatuses" :failed="counts.error" @download="downloadLog" @copy-failed="copyFailed" />
               <p v-if="!shownLog.length" class="wi-hint">{{ t('Nothing matches.') }}</p>
               <ul class="wi-log">
                 <li v-for="e in shownLog" :key="e.id" :class="'is-' + e.status">
                   <div class="wi-log-main">
-                    <span class="badge" :class="e.status === 'saved' ? 'bg-green-lt' : e.status === 'error' ? 'bg-red-lt' : 'bg-blue-lt'">{{ t(STATUS_LABEL[e.status]) }}</span>
+                    <span class="badge" :class="e.status === 'saved' ? 'bg-green-lt' : e.status === 'error' ? 'bg-red-lt' : 'bg-blue-lt'"><i class="ti me-1" :class="e.status === 'saved' ? 'ti-circle-check' : e.status === 'error' ? 'ti-alert-circle' : 'ti-player-skip-forward'"></i>{{ t(STATUS_LABEL[e.status]) }}</span>
                     <a :href="pageUrl(e.src, e.source)" target="_blank" rel="noopener">{{ e.source }}</a>
                     <template v-if="e.title">
                       <span class="wi-hint">→</span>
@@ -325,7 +325,7 @@ async function copyFailed() {
               <p class="wi-hint">{{ t('Preparing {title}…', { title: current }) }}</p>
               <div class="progress progress-sm wi-progress" :aria-label="t('Loading…')"><div class="progress-bar progress-bar-indeterminate"></div></div>
             </template>
-            <ZEmpty v-else-if="!draft" icon="file-import" wm="green" :title="t('Nothing to edit yet')" :text="t('Start the queue to edit pages here before saving.')" />
+            <ZEmpty v-else-if="!draft" icon="file-import" wm="green" :title="t('Nothing to edit yet')" />
             <template v-else>
               <p class="wi-hint wi-editor-meta">
                 {{ t('From') }}: <a :href="pageUrl(src!, draft.sourceTitle)" target="_blank" rel="noopener">{{ draft.sourceTitle }}</a>

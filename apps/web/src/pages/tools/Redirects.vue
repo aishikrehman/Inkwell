@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { boot, get, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { diffUrl, pageUrl, target, targetWiki } from '@/lib/wikis';
 import LoginCard from '@/components/LoginCard.vue';
 import PageListPicker from '@/components/PageListPicker.vue';
@@ -51,7 +52,9 @@ const error = ref('');
 const notice = ref('');
 const loading = reactive({ on: false, done: 0, total: 0 });
 const log = ref<LogLine[]>([]);
-const linkTitle = ref('');
+const pre = usePrefill();
+const linkTitle = ref(pre.title);
+if (pre.title) s.mode = 'links';
 const report = ref<LinkReport | null>(null);
 const { run, progress, pause, resume, stop, each } = useRunner();
 

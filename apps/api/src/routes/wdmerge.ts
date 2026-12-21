@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { checkMerge, loadItems, mergeItems, normQid, viewOf } from '@wi/core';
 import { bad, body, tokenOf } from '../http';
@@ -18,7 +19,7 @@ function lang(v: unknown): string {
 }
 
 export function toolkitSummary(note: string): string {
-  return note ? `${note} · Wikimedia ToolKIT` : 'Wikimedia ToolKIT';
+  return note ? `${note} · ${SITE_NAME}` : `${SITE_NAME}`;
 }
 
 export default async function wdmergeRoutes(app: FastifyInstance) {

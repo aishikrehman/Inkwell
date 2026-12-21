@@ -5,6 +5,7 @@ import { readStore, writeStore } from '@/lib/store';
 import { typing } from '@/components/z/keys';
 import { toast } from '@/components/z/toast';
 import { diffUrl } from '@/lib/wikis';
+import { mergeNames, siteConfigOf } from '@/lib/siteconfig';
 
 export type LogType = 'success' | 'warn' | 'error' | 'info';
 export type CatTab = 'sync' | 'edit' | 'bulk' | 'browse';
@@ -248,8 +249,13 @@ export function useBelow(wiki: Ref<WikiRef | null>): Ref<string> {
   return text;
 }
 
-export function belowList(text: string): string[] {
-  return [...new Set(text.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
+export function belowList(text: string, wiki?: string | null): string[] {
+  return mergeNames(siteConfigOf(wiki)?.belowCategories, siteConfigOf(wiki)?.stubTemplates, text.split(/[,\n]/));
+}
+
+export function siteBelow(wiki?: string | null): string[] {
+  const c = siteConfigOf(wiki);
+  return c ? mergeNames(c.belowCategories, c.stubTemplates) : [];
 }
 
 export interface PlanItem { title: string; revid: number; oldText: string; text: string; detail: string; notes: string[]; on: boolean; diff: string | null; state: 'ready' | 'saved' | 'unchanged' | 'error'; error?: string; add: string[]; remove: string[] }

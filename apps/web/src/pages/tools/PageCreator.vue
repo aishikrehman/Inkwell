@@ -53,6 +53,7 @@ const MODES: { value: Mode; label: string; help: string }[] = [
 const PROBLEM: Record<Problem, string> = {
   notitle: 'No title found', empty: 'Empty text', duplicate: 'Same title twice', badtitle: 'Not a valid title', long: 'Text too long',
 };
+const STATE_ICON: Record<string, string> = { pending: 'clock', saved: 'circle-check', nochange: 'equal', skipped: 'player-skip-forward', error: 'alert-circle' };
 const STATE_BADGE: Record<State, string> = { pending: '', saved: 'bg-green-lt', skipped: 'bg-orange-lt', nochange: 'bg-blue-lt', error: 'bg-red-lt' };
 const STATE_LABEL: Record<State, string> = { pending: '', saved: 'Saved', skipped: 'Skipped', nochange: 'No change', error: 'Error' };
 
@@ -346,9 +347,9 @@ function statusBadge(r: Row): [string, string] {
               </div>
               <ZField :label="t('Title from')">
                 <select v-model="s.titleMode" class="form-select">
-                  <option value="bold">{{ t("The first bold text ('''Title''')") }}</option>
-                  <option value="heading">{{ t('The first heading line (=Title=)') }}</option>
-                  <option value="line">{{ t('The first line of each block') }}</option>
+                  <option value="bold">{{ t('Bold text') }} ('''…''')</option>
+                  <option value="heading">{{ t('Heading') }} (=…=)</option>
+                  <option value="line">{{ t('First line') }}</option>
                 </select>
               </ZField>
               <label v-if="s.titleMode !== 'line'" class="form-check"><input v-model="s.stripTitle" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Remove the title from the page text') }}</span></label>
@@ -399,13 +400,13 @@ function statusBadge(r: Row): [string, string] {
           <div class="card-body">
             <ZField :label="t('When a page already exists')">
               <div class="list-group">
-                <label v-for="m in MODES" :key="m.value" class="list-group-item form-check wi-pc-mode">
+                <label v-for="m in MODES" :key="m.value" class="list-group-item form-check wi-pc-mode" :title="t(m.help)">
                   <input v-model="s.mode" class="form-check-input" type="radio" name="wi-pc-mode" :value="m.value" :disabled="run.running" />
-                  <span class="form-check-label"><strong>{{ t(m.label) }}</strong><small class="d-block wi-hint">{{ t(m.help) }}</small></span>
+                  <span class="form-check-label"><strong>{{ t(m.label) }}</strong><small v-if="m.value === 'overwrite'" class="d-block wi-hint">{{ t(m.help) }}</small></span>
                 </label>
               </div>
             </ZField>
-            <label v-if="s.mode !== 'create'" class="form-check"><input v-model="s.reviewExisting" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Show a diff and ask before changing an existing page') }}</span></label>
+            <label v-if="s.mode !== 'create'" class="form-check"><input v-model="s.reviewExisting" class="form-check-input" type="checkbox" /><span class="form-check-label" :title="t('Show a diff and ask before changing an existing page')">{{ t('Review existing pages') }}</span></label>
             <ZField :label="t('Edit summary')">
               <input v-model="s.summary" class="form-control" maxlength="400" :placeholder="autoSummary" />
             </ZField>
@@ -427,10 +428,10 @@ function statusBadge(r: Row): [string, string] {
               <button type="button" class="btn btn-primary" :disabled="!canStart" @click="start"><i class="ti ti-file-plus me-1"></i>{{ t('Save {n} pages', { n: queue.length }) }}</button>
               <template v-if="run.running">
                 <button v-if="!run.paused" type="button" class="btn" @click="pause"><i class="ti ti-player-pause me-1"></i>{{ t('Pause') }}</button>
-                <button v-else type="button" class="btn btn-primary" @click="resume"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
+                <button v-else type="button" class="btn" @click="resume"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
                 <button type="button" class="btn btn-outline-danger" :disabled="run.stopping" @click="stop"><i class="ti ti-player-stop me-1"></i>{{ t('Stop') }}</button>
               </template>
-              <button v-else-if="rows.some((r) => r.state === 'error' || r.state === 'skipped')" type="button" class="btn" @click="retryFailed"><i class="ti ti-refresh me-1"></i>{{ t('Try failed and skipped again') }}</button>
+              <button v-else-if="rows.some((r) => r.state === 'error' || r.state === 'skipped')" type="button" class="btn" @click="retryFailed"><i class="ti ti-refresh me-1"></i>{{ t('Retry failed') }}</button>
             </div>
             <template v-if="run.running">
               <div class="progress wi-progress" role="progressbar" :aria-label="t('Progress')" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" :style="{ width: progress + '%' }"></div></div>
@@ -479,7 +480,7 @@ function statusBadge(r: Row): [string, string] {
                   </td>
                   <td>
                     <span class="badge" :class="statusBadge(r)[0]">{{ t(statusBadge(r)[1]) }}</span>
-                    <span v-if="r.state !== 'pending'" class="badge ms-1" :class="STATE_BADGE[r.state]">{{ t(STATE_LABEL[r.state]) }}</span>
+                    <span v-if="r.state !== 'pending'" class="badge ms-1" :class="STATE_BADGE[r.state]"><i :class="`ti ti-${STATE_ICON[r.state]} me-1`"></i>{{ t(STATE_LABEL[r.state]) }}</span>
                     <a v-if="targetWiki && r.revid" :href="diffUrl(targetWiki, r.revid)" target="_blank" rel="noopener" class="ms-1">{{ t('diff') }}</a>
                   </td>
                   <td class="wi-pc-size">{{ r.text.length.toLocaleString() }}</td>
@@ -521,7 +522,7 @@ function statusBadge(r: Row): [string, string] {
           </div>
         </div>
 
-        <ZFold v-if="!rows.length" :title="t('How it works')" :description="t('Two ways to describe the pages')" icon="help">
+        <ZFold v-if="!rows.length" :title="t('How it works')" icon="help">
           <p>{{ t('Text with markers: put each page between the start and end markers. The title is the first bold text, the first heading, or the first line.') }}</p>
           <p class="m-0">{{ t('Table: one row per page. Pick the title column and write the page text with {column} placeholders.') }}</p>
         </ZFold>

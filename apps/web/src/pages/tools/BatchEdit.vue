@@ -275,6 +275,7 @@ async function test() {
   }
 }
 
+const STATE_ICON: Record<string, string> = { pending: 'clock', saved: 'circle-check', nochange: 'equal', skipped: 'player-skip-forward', error: 'alert-circle' };
 const STATE_BADGE: Record<Item['state'], string> = { pending: 'bg-secondary-lt', saved: 'bg-green-lt', nochange: 'bg-blue-lt', skipped: 'bg-orange-lt', error: 'bg-red-lt' };
 const STATE_LABEL: Record<Item['state'], string> = { pending: 'Waiting', saved: 'Saved', nochange: 'No change', skipped: 'Skipped', error: 'Error' };
 const delay = computed({ get: () => String(s.delay), set: (v: string) => { s.delay = Math.max(0, Math.min(120, Number(v) || 0)); } });
@@ -293,8 +294,8 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
               <textarea v-model="paste" class="form-control" rows="3" spellcheck="false"></textarea>
             </ZField>
             <div class="wi-actions">
-              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add to the list') }}</button>
-              <button type="button" class="btn" :disabled="run.state.running || !items.length" @click="resetStates"><i class="ti ti-refresh me-1"></i>{{ t('Run again on skipped') }}</button>
+              <button type="button" class="btn" :disabled="!paste.trim()" @click="addPasted"><i class="ti ti-plus me-1"></i>{{ t('Add') }}</button>
+              <button type="button" class="btn" :disabled="run.state.running || !items.length" @click="resetStates"><i class="ti ti-refresh me-1"></i>{{ t('Retry skipped') }}</button>
               <button type="button" class="btn" :disabled="run.state.running || !items.length" @click="clearDone">{{ t('Remove finished') }}</button>
               <button type="button" class="btn btn-ghost-danger" :disabled="run.state.running || !items.length" @click="items = []"><i class="ti ti-trash me-1"></i>{{ t('Clear') }}</button>
             </div>
@@ -302,7 +303,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
             <ul v-if="items.length" class="list-group wi-be-items">
               <li v-for="i in items" :key="i.title" class="list-group-item" :class="{ 'is-current': run.state.current === i.title }">
                 <span class="wi-grow wi-be-title">{{ i.title }}</span>
-                <span class="badge" :class="STATE_BADGE[i.state]" :title="i.message">{{ t(STATE_LABEL[i.state]) }}</span>
+                <span class="badge" :class="STATE_BADGE[i.state]" :title="i.message"><i :class="`ti ti-${STATE_ICON[i.state]} me-1`"></i>{{ t(STATE_LABEL[i.state]) }}</span>
                 <button v-if="!run.state.running" type="button" class="btn btn-sm btn-icon btn-ghost-danger" :aria-label="t('Remove')" @click="items = items.filter((x) => x !== i)"><i class="ti ti-x"></i></button>
               </li>
             </ul>
@@ -319,7 +320,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
             </ZField>
             <RuleList v-model="s.rules" :disabled="run.state.running" />
 
-            <ZFold :title="t('Rule packs')" :description="t('Save, load, import and export rule lists')" icon="package">
+            <ZFold :title="t('Rule packs')" icon="package">
               <ZField :label="t('Saved rule packs')">
                 <div class="wi-row">
                   <select v-model="pickSaved" class="form-select" :aria-label="t('Saved rule packs')">
@@ -380,7 +381,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
               <button type="button" class="btn btn-primary" :disabled="!canStart" @click="start"><i class="ti ti-player-play me-1"></i>{{ t('Start on {n} pages', { n: pending.length }) }}</button>
               <template v-if="run.state.running">
                 <button v-if="!run.state.paused" type="button" class="btn" @click="run.pause()"><i class="ti ti-player-pause me-1"></i>{{ t('Pause') }}</button>
-                <button v-else type="button" class="btn btn-primary" @click="run.resume()"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
+                <button v-else type="button" class="btn" @click="run.resume()"><i class="ti ti-player-play me-1"></i>{{ t('Resume') }}</button>
                 <button type="button" class="btn btn-outline-danger" :disabled="run.state.stopping" @click="stop"><i class="ti ti-player-stop me-1"></i>{{ t('Stop') }}</button>
               </template>
             </div>
@@ -416,7 +417,7 @@ const confirmOver = computed({ get: () => String(s.confirmOver), set: (v: string
           </div>
         </div>
 
-        <ZFold :title="t('Try the rules')" :description="t('Paste some wikitext to see what the rules do, without reading or saving any page.')" icon="flask">
+        <ZFold :title="t('Try the rules')" icon="flask">
           <ZField :label="t('Wikitext')">
             <textarea v-model="testText" class="form-control wi-wikitext" rows="6" spellcheck="false"></textarea>
           </ZField>

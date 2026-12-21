@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { boot, post } from '@/lib/api';
 import { errText, lang as uiLang, t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { downloadText, sleep } from '@/lib/settings';
 import LoginCard from '@/components/LoginCard.vue';
 import ZField from '@/components/z/ZField.vue';
@@ -23,6 +24,8 @@ const s = reactive<Settings>({ delay: 5, summary: '', pageSize: 50, ...readStore
 watch(s, (v) => writeStore(KEY, v), { deep: true });
 
 const text = ref(readStore<string>(TEXT_KEY, ''));
+const preIds = usePrefill().ids.filter((x) => !new RegExp(`^${x}\\t`, 'm').test(text.value));
+if (preIds.length) text.value = [...preIds.map((x) => `${x}\t`), text.value.replace(/^\n+/, '')].filter(Boolean).join('\n');
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 watch(text, (v) => {
   if (saveTimer) clearTimeout(saveTimer);
@@ -300,7 +303,7 @@ const runBadge = (p: BsPlan): [string, string] | null => {
         <div class="card">
           <div class="card-header"><h3 class="card-title"><i class="ti ti-settings me-1"></i>{{ t('Saving') }}</h3></div>
           <div class="card-body">
-            <ZField :label="t('Edit summary')" :help="t('Added after “Batch statements: N changes”. “· Wikimedia ToolKIT” is added at the end.')">
+            <ZField :label="t('Edit summary')" :help="t('Added after “Batch statements: N changes”. “· {site}” is added at the end.')">
               <input v-model="s.summary" class="form-control" maxlength="200" />
             </ZField>
             <div class="wi-two">

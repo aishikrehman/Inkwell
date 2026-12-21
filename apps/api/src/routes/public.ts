@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ROOT } from '@wi/db';
+import { SITE_FILE } from '@wi/shared';
 import { analyze, fetchList, interlanguageTemplates, LIST_KINDS, prepareImport, readPage, toSourceTitles, wikis, WikiError, type ListKind } from '@wi/core';
 import { bad, body, engine, fixOptions, names, site, title } from '../http';
 import { params as listParams } from './lists';
@@ -12,14 +13,18 @@ declare module 'fastify' {
   }
 }
 
-const GADGET = path.join(ROOT, 'apps', 'gadget');
+const GADGET = path.join(ROOT, 'apps', 'gadget', 'dist');
+const JS = 'application/javascript; charset=utf-8';
 const FILES: Record<string, string> = {
-  'ToolKIT.js': 'application/javascript; charset=utf-8',
-  'ToolKIT.css': 'text/css; charset=utf-8',
+  [`${SITE_FILE}.js`]: JS,
+  [`${SITE_FILE}.readable.js`]: JS,
+  [`${SITE_FILE}-all.js`]: JS,
+  [`${SITE_FILE}-all.readable.js`]: JS,
+  [`${SITE_FILE}.css`]: 'text/css; charset=utf-8',
 };
 const ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(wikipedia|wikimedia|wiktionary|wikibooks|wikiquote|wikisource|wikinews|wikiversity|wikivoyage|mediawiki|wikifunctions)\.org$|^https:\/\/www\.wikidata\.org$/;
 const MAX_TEXT = 2 * 1024 * 1024;
-const limited = (max: number) => ({ public: true, rateLimit: { max, timeWindow: '1 minute' } });
+export const limited = (max: number) => ({ public: true, rateLimit: { max, timeWindow: '1 minute' } });
 const KINDS = ['link', 'category', 'template', 'wrapper'] as const;
 type Kind = (typeof KINDS)[number];
 const skipList = (v: unknown) => (Array.isArray(v) ? v : []).slice(0, 500).flatMap((x: unknown) => {
@@ -28,7 +33,7 @@ const skipList = (v: unknown) => (Array.isArray(v) ? v : []).slice(0, 500).flatM
 });
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
-function cors(req: FastifyRequest, reply: FastifyReply) {
+export function cors(req: FastifyRequest, reply: FastifyReply) {
   reply.header('Vary', 'Origin');
   const origin = req.headers.origin;
   if (typeof origin !== 'string' || !ORIGIN.test(origin)) return false;
@@ -102,16 +107,27 @@ export default async function publicRoutes(app: FastifyInstance) {
     return prepareImport(source, target, title(b.title), engine(b.engine), b.translateTitle === true);
   });
 
-  app.get('/gadget/:file', { config: limited(120) }, async (req, reply) => {
-    const file = (req.params as Record<string, string>).file;
-    const type = FILES[file];
-    if (!type) return reply.code(404).send({ error: 'Not found.', code: 'notfound' });
-    const data = await fs.promises.readFile(path.join(GADGET, file));
+  const sendGadget = async (reply: FastifyReply, file: string, type: string) => {
+    const data = await fs.promises.readFile(path.join(GADGET, file)).catch(() => null);
+    if (!data) return reply.code(404).send({ error: 'Not found.', code: 'notfound' });
     return reply
       .type(type)
       .header('Cache-Control', 'public, max-age=300')
       .header('Access-Control-Allow-Origin', '*')
       .header('X-Content-Type-Options', 'nosniff')
       .send(data);
+  };
+
+  app.get('/gadget/:file', { config: limited(120) }, async (req, reply) => {
+    const file = (req.params as Record<string, string>).file;
+    const type = FILES[file];
+    if (!type) return reply.code(404).send({ error: 'Not found.', code: 'notfound' });
+    return sendGadget(reply, file, type);
+  });
+
+  app.get('/gadget/tools/:file', { config: limited(240) }, async (req, reply) => {
+    const m = /^([a-z]+)\.js$/.exec((req.params as Record<string, string>).file);
+    if (!m) return reply.code(404).send({ error: 'Not found.', code: 'notfound' });
+    return sendGadget(reply, path.join('tools', `${m[1]}.js`), 'application/javascript; charset=utf-8');
   });
 }

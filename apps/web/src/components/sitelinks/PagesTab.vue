@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { boot, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
 import { lines } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { diffUrl, pageUrl, target, targetWiki } from '@/lib/wikis';
 import DiffTable from '@/components/DiffTable.vue';
 import PageListPicker from '@/components/PageListPicker.vue';
@@ -14,7 +15,7 @@ import type { PageLinkStatus, Pending, StripPlan } from './types';
 type Filter = 'all' | 'connected' | 'unconnected' | 'candidates' | 'missing';
 
 const opts = useStored('wi-settings:sitelinks', { search: true, loose: false, note: '' });
-const paste = ref('');
+const paste = ref(usePrefill().title);
 const queue = ref<string[]>([]);
 const pages = ref<PageLinkStatus[]>([]);
 const loading = ref(false);

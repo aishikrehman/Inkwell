@@ -1,11 +1,12 @@
+import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { applyRefs, diff, edit, findCiteTemplates, proposeRefs, readPage, siteInfo, WikiError, type CiteTemplates, type SiteInfo } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, tokenOf } from '../http';
 
 const SUMMARY: Record<string, string> = {
-  en: 'Filled {n} bare references with citation templates · Wikimedia ToolKIT',
-  bn: '{n}টি খালি ইউআরএল তথ্যসূত্র উদ্ধৃতি টেমপ্লেট দিয়ে পূরণ · Wikimedia ToolKIT',
+  en: `Filled {n} bare references with citation templates · ${SITE_NAME}`,
+  bn: `{n}টি খালি ইউআরএল তথ্যসূত্র উদ্ধৃতি টেমপ্লেট দিয়ে পূরণ · ${SITE_NAME}`,
 };
 
 function refSummary(lang: string, n: number, note: string): string {

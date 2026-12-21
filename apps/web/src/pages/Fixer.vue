@@ -5,6 +5,8 @@ import { ALL_FIXES, type Change, type FixOptions, type MissingPage, type RunView
 import { ApiError, boot, get, post } from '@/lib/api';
 import { errText, formatDate, t } from '@/lib/i18n';
 import { lines, removeLine } from '@/lib/store';
+import { rememberPage } from '@/lib/recent';
+import { usePrefill } from '@/lib/prefill';
 import { csv, downloadText, sleep, useToolSettings } from '@/lib/settings';
 import type { Analysis, ImportDraft, ImportSaved } from '@/lib/types';
 import { diffUrl, extraList, pageUrl, sourceWiki, targetWiki, wikiByName } from '@/lib/wikis';
@@ -52,6 +54,7 @@ interface Review {
 }
 
 const route = useRoute();
+usePrefill();
 
 const FIX_KEYS: { key: keyof FixOptions; label: string }[] = [
   { key: 'links', label: 'Links' },
@@ -313,6 +316,7 @@ async function start() {
       const data = await now;
       ahead.delete(i);
       entry.title = data.title || asked;
+      rememberPage(wiki.dbname, entry.title);
       entry.changes = data.changes.length;
       if (!data.changes.length) {
         entry.status = 'unchanged';

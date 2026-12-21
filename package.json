@@ -12,7 +12,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @wi/shared -w @wi/db -w @wi/core && npm run build -w @wi/worker -w @wi/api -w @wi/web",
+    "build": "npm run build -w @wi/shared -w @wi/db -w @wi/core && npm run build -w @wi/worker -w @wi/api -w @wi/web -w @wi/gadget",
     "start": "node packages/db/dist/deploy.js && node apps/api/dist/index.js",
     "start:worker": "node apps/worker/dist/index.js",
     "typecheck": "npm run build -w @wi/shared -w @wi/db -w @wi/core && npm run typecheck -w @wi/worker -w @wi/api -w @wi/web",

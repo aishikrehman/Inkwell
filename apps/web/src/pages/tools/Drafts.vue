@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { boot, get, post } from '@/lib/api';
 import { errText, t } from '@/lib/i18n';
 import { readStore, writeStore } from '@/lib/store';
+import { usePrefill } from '@/lib/prefill';
 import { diffUrl, pageUrl, target, targetWiki } from '@/lib/wikis';
 import LoginCard from '@/components/LoginCard.vue';
 import PageListPicker from '@/components/PageListPicker.vue';
@@ -42,7 +43,7 @@ watch(texts, (v) => { if (target.value) writeStore(textsKey(), v); }, { deep: tr
 const space = ref<Space | null>(null);
 const spaceState = ref<'loading' | 'ready' | 'none' | 'error'>('loading');
 const oneTitle = ref('');
-const listText = ref('');
+const listText = ref(usePrefill().title);
 const rows = ref<Row[]>([]);
 const error = ref('');
 const checking = ref(false);

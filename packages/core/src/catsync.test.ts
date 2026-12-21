@@ -1,6 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { browseCategory, categoryChanges, changeMatcher, readChange, tidyCategories, watchPages } from './catsync';
+import { browseCategory, categoryChanges, changeMatcher, readChange, tidyCategories } from './catsync';
+import { watchPages } from './catwrite';
 import { bn, en, makeSite, stubFetch } from './test/fake';
 
 const enTalk = makeSite({ dbname: 'enwiki', lang: 'en', host: 'en.wikipedia.org', ns: [[1, 'Talk', 'Talk'], [14, 'Category', 'Category'], [15, 'Category talk', 'Category talk']] });

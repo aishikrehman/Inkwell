@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import { call, chunks, WikiError } from './http';
 import { authedCall, csrfToken, type Token } from './auth';
 import { config } from './config';
@@ -802,7 +803,7 @@ export async function saveBsPlan(token: Token, plan: BsPlan, summary: string, ba
 export function bsSummary(changes: number, note: string, comments: string[] = []): string {
   const base = `Batch statements: ${changes} change${changes === 1 ? '' : 's'}`;
   const extra = [note.replace(/\s+/g, ' ').trim(), ...comments.map((c) => c.replace(/\s+/g, ' ').trim())].filter(Boolean).join('; ').slice(0, 300);
-  return `${extra ? `${base}; ${extra}` : base} · Wikimedia ToolKIT`;
+  return `${extra ? `${base}; ${extra}` : base} · ${SITE_NAME}`;
 }
 
 export async function planSingle(text: string): Promise<{ plan: BsPlan | null; errors: BsLineError[]; groups: number }> {

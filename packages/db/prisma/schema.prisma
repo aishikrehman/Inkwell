@@ -17,6 +17,8 @@ model User {
   lastSeenAt  DateTime @default(now())
   runs        Run[]
   edits       Edit[]
+  worklists   Worklist[]
+  translations TranslationDraft[]
 }
 
 model Session {
@@ -69,4 +71,58 @@ model Edit {
   changes   Int      @default(0)
   createdAt DateTime @default(now())
   @@index([userId, createdAt])
+}
+
+model Worklist {
+  id        Int            @id @default(autoincrement())
+  ownerId   Int
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  wiki      String         @db.VarChar(64)
+  name      String         @db.VarChar(255)
+  task      String         @db.Text
+  tool      String?        @db.VarChar(64)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  status    String         @default("open") @db.VarChar(16)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  items     WorklistItem[]
+  @@index([ownerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model WorklistItem {
+  id         Int       @id @default(autoincrement())
+  worklistId Int
+  worklist   Worklist  @relation(fields: [worklistId], references: [id], onDelete: Cascade)
+  pos        Int
+  title      String    @db.VarChar(512)
+  status     String    @default("open") @db.VarChar(16)
+  claimedBy  Int?
+  claimedAt  DateTime?
+  doneBy     Int?
+  doneAt     DateTime?
+  revid      Int?
+  @@index([worklistId, pos])
+  @@index([claimedBy, status])
+}
+
+model TranslationDraft {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source         String   @db.VarChar(64)
+  wiki           String   @db.VarChar(64)
+  sourceTitle    String   @db.VarChar(255)
+  sourceRevid    Int
+  title          String   @db.VarChar(255)
+  progress       Int      @default(0)
+  status         String   @default("draft") @db.VarChar(16)
+  state          String   @db.MediumText
+  publishedTitle String?  @db.VarChar(512)
+  publishedRevid Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@unique([userId, source, wiki, sourceTitle])
+  @@index([userId, updatedAt])
 }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { post } from '@/lib/api';
 import { errText, lang, t } from '@/lib/i18n';
+import { usePrefill } from '@/lib/prefill';
 import { itemUrl, normQid } from '@/components/wdmerge/shared';
 import type { CheckState, ItemCheck } from './types';
 
-const input = ref('');
+const preQid = usePrefill().qid;
+const input = ref(preQid);
 const loading = ref(false);
 const error = ref('');
 const result = ref<ItemCheck | null>(null);
@@ -40,6 +42,7 @@ async function run() {
     loading.value = false;
   }
 }
+onMounted(() => { if (preQid) void run(); });
 </script>
 
 <template>

@@ -20,4 +20,4 @@ Twinkle-like tagging that works on any wiki. Page: `/tool/tagger`. Core: `packag
 - Tags are added at the top of the page, after templates listed under "kept above" (e.g. short description, hatnotes) or where the existing tags start. `date` is written as given into tags marked dated, using the set's date parameter name. Tags already on the page are skipped.
 - With grouping on and a Multiple issues template in the set, two or more tags end up inside it (loose tags at the top are pulled in). An existing group is always reused; when it would hold only one tag it is unwrapped.
 - Batch: a page list (PageListPicker or pasted), review of every diff (Save / Skip / Stop) or saving without review, Pause/Stop, delay between saves (default 5 s). Deletion tags are left out on purpose.
-- Edit summary (local helper until the lead adds a summary kind): `Maintenance tags: +{{A}}, {{B}}; −{{C}} (Wikimedia ToolKIT)`.
+- Edit summary (local helper until the lead adds a summary kind): `Maintenance tags: +{{A}}, {{B}}; −{{C}} (Inkwell)`.

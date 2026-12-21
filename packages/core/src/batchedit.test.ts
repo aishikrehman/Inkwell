@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyRules, applyRulesLimited, mask, protectedRanges, readRulesPage, removeDuplicateCategories, RULE_PACKS, unmask, validateRules, type Rule } from './batchedit';
+import { applyRules, mask, protectedRanges, readRulesPage, removeDuplicateCategories, RULE_PACKS, unmask, validateRules, type Rule } from './batchedit';
+import { applyRulesLimited } from './rulesandbox';
 import { bn, stubFetch } from './test/fake';
 
 const pack = (id: string): Rule[] => RULE_PACKS.find((p) => p.id === id)!.rules;

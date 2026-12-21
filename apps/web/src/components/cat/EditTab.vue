@@ -10,7 +10,7 @@ import LoginCard from '@/components/LoginCard.vue';
 import CatLookup from './CatLookup.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import {
-  applyTidy, belowList, catLink, catPrefix, catStatus, logIt, opsDetail, parseCommands, saveCat, useBelow, useNamespaces, useSettings, useShortcuts,
+  applyTidy, belowList, siteBelow, catLink, catPrefix, catStatus, logIt, opsDetail, parseCommands, saveCat, useBelow, useNamespaces, useSettings, useShortcuts,
   type Applied, type BaseSettings, type CatOp, type CatRedirect, type PageCats, type Tidy,
 } from './shared';
 
@@ -82,7 +82,7 @@ const redToRemove = computed(() => (page.value && removeRed.value ? page.value.m
 
 const tidy = computed<Tidy | null>(() => {
   const o: Tidy = {};
-  if (sortCats.value) { o.sort = true; o.keepInPlace = s.keepInPlace; o.below = belowList(belowText.value); }
+  if (sortCats.value) { o.sort = true; o.keepInPlace = s.keepInPlace; o.below = belowList(belowText.value, targetWiki.value?.dbname); }
   if (redToRemove.value.length) o.removeRed = true;
   if (dsValue.value !== undefined) o.defaultsort = dsValue.value;
   return Object.keys(o).length ? o : null;
@@ -451,6 +451,7 @@ useShortcuts({ s: () => void save(), k: () => nextPage(), p: () => void showChan
       <label class="form-check"><input v-model="s.nextAfterSave" class="form-check-input" type="checkbox" /><span class="form-check-label">{{ t('Load the next page after saving') }}</span></label>
       <ZField :label="t('Templates that stay below categories')" :help="t('For this wiki; comma or one per line. Templates whose name ends in -stub always stay below.')">
         <textarea v-model="belowText" class="form-control" rows="2" spellcheck="false"></textarea>
+        <p v-if="siteBelow(targetWiki?.dbname).length" class="wi-hint mt-1 mb-0">{{ t('Also from MediaWiki:{site}.json: {names}', { names: siteBelow(targetWiki?.dbname).join(', ') }) }}</p>
       </ZField>
     </SettingsPanel>
   </div>

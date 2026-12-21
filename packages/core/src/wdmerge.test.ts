@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@wi/shared';
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { blocking, checkMerge, defaultKeep, ignoreList, mergeItems, normQid, parsePairs } from './wdmerge';
@@ -88,7 +89,7 @@ test('mergeItems posts wbmergeitems with ignoreconflicts and adds a redirect whe
     throw new Error('unexpected');
   });
   assert.equal(ignoreList({ ignoreDescriptions: true }), 'description');
-  const r = await mergeItems(token, 'Q20', 'Q10', { ignoreDescriptions: true, redirect: true, summary: 'dup · Wikimedia ToolKIT' });
+  const r = await mergeItems(token, 'Q20', 'Q10', { ignoreDescriptions: true, redirect: true, summary: `dup · ${SITE_NAME}` });
   assert.deepEqual(r, { from: 'Q20', to: 'Q10', redirected: true, revid: 101 });
   assert.equal(posts[0].get('fromid'), 'Q20');
   assert.equal(posts[0].get('toid'), 'Q10');

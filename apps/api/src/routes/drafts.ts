@@ -1,3 +1,4 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import {
   addTalkSection, checkDrafts, draftSpace, draftTitle, edit, fillDraftMessage, firstRevisionUser, movePage, readPage, userTalkTitle, moveRights, draftWithTemplate, WikiError,
@@ -5,7 +6,7 @@ import {
 import { logEdit } from '../edits';
 import { bad, body, site, title, titles, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const AUTO: Record<string, { move: string; tag: string; notify: string }> = {
   en: { move: 'Moved to draft space', tag: 'Added {{{tag}}} to the draft', notify: 'Notice: [[{from}]] was moved to [[{to}]]' },
   bn: { move: 'খসড়া নামস্থানে স্থানান্তর', tag: 'খসড়ায় {{{tag}}} যোগ করা হয়েছে', notify: 'বিজ্ঞপ্তি: [[{from}]] পাতাটি [[{to}]]-এ স্থানান্তরিত হয়েছে' },

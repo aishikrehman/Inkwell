@@ -1,9 +1,10 @@
+import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { diff, pageStates, parseBlocks, parseTable, placeholders, plannedText, readPage, tablePages, writePage, type TitleMode, type WriteMode } from '@wi/core';
 import { logEdit } from '../edits';
 import { bad, body, revid, site, text, title, titles, tokenOf } from '../http';
 
-const SUFFIX = ' · Wikimedia ToolKIT';
+const SUFFIX = SUMMARY_TAIL;
 const MAX_INPUT = 6_000_000;
 const MAX_PAGE = 2_000_000;
 const AUTO: Record<WriteMode, Record<string, string>> = {

@@ -42,8 +42,16 @@ export async function wikis(): Promise<Map<string, WikiRef>> {
   return loaded;
 }
 
+const known = new Map<string, WikiRef>();
+
+export function addWikis(list: WikiRef[], complete = false): void {
+  if (complete) matrix = { at: Date.now(), wikis: new Map(list.map((w) => [w.dbname, w])) };
+  else for (const w of list) known.set(w.dbname, w);
+}
+
 export async function wiki(dbname: string): Promise<WikiRef> {
-  const w = (await wikis()).get(String(dbname || '').trim());
+  const db = String(dbname || '').trim();
+  const w = known.get(db) || (await wikis()).get(db);
   if (!w) throw new WikiError('unknownwiki', `Unknown wiki: ${dbname}`);
   return w;
 }

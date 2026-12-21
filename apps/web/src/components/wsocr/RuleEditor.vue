@@ -32,7 +32,6 @@ function applyBulk() {
 
 <template>
   <div class="wi-ocr-rules">
-    <p class="wi-hint">{{ t('Find and replace rules for {wiki}, applied in order after the clean-up. Kept in this browser.', { wiki: wiki || '—' }) }}</p>
     <p v-if="!rules.length" class="wi-hint">{{ t('No rules yet.') }}</p>
     <div v-for="(r, i) in rules" :key="i" class="wi-ocr-rule" :class="{ 'is-off': !r.on }">
       <input v-model="r.on" class="form-check-input" type="checkbox" :aria-label="t('Use this rule')" />
@@ -50,8 +49,7 @@ function applyBulk() {
       <button type="button" class="btn btn-sm btn-ghost-secondary" @click="openBulk"><i class="ti ti-file-text me-1"></i>{{ t('Edit as text') }}</button>
     </div>
     <div v-if="bulk !== null" class="wi-ocr-bulk">
-      <p class="wi-hint">{{ t('One rule per line: find, a tab, then the replacement. Start a line with re: for a regular expression.') }}</p>
-      <textarea v-model="bulk" class="form-control wi-ocr-mono" rows="6" spellcheck="false"></textarea>
+      <textarea v-model="bulk" class="form-control wi-ocr-mono" rows="6" spellcheck="false" :title="t('One rule per line: find, a tab, then the replacement. Start a line with re: for a regular expression.')" :aria-label="t('Edit as text')"></textarea>
       <div class="wi-actions">
         <button type="button" class="btn btn-sm btn-primary" @click="applyBulk">{{ t('Use these rules') }}</button>
         <button type="button" class="btn btn-sm" @click="bulk = null">{{ t('Cancel') }}</button>
