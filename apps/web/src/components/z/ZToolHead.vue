@@ -12,7 +12,7 @@ const LINKS = [
 <template>
   <div class="wi-toolhead" :data-wm="wm">
     <span class="wi-toolhead-ico wm-tint" aria-hidden="true"><i :class="`ti ti-${icon}`"></i></span>
-    <p class="wi-toolhead-desc">{{ description }}</p>
+    <p class="wi-toolhead-desc" :title="description">{{ description }}</p>
     <nav class="wi-toolhead-links" :aria-label="t('Quick links')">
       <router-link v-for="l in LINKS" :key="l.to" :to="l.to" class="btn btn-sm btn-ghost-secondary" :title="t(l.label)"><i :class="`ti ti-${l.icon}`"></i><span class="wi-toolhead-lbl">{{ t(l.label) }}</span></router-link>
     </nav>

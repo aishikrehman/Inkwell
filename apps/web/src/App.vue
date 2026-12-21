@@ -39,7 +39,7 @@ onMounted(() => {
     </div>
     <div :class="kind === 'main' ? '' : 'page-body'">
       <div :class="kind === 'main' ? '' : 'container-xl'">
-      <div v-if="kind !== 'main'" class="wi-page-head">
+      <div v-if="kind !== 'main'" :class="route.meta.head === false ? 'visually-hidden' : 'wi-page-head'">
         <h1 class="page-title m-0">{{ heading }}</h1>
       </div>
       <WikiChooser v-if="kind === 'tool' && route.meta.chooser !== false" />

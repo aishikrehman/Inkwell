@@ -58,3 +58,9 @@
 @media (max-width: 720px) { .wi-allbtn span { display: none; } }
 .wi-navrow .z-navlink { padding: 0 .5rem; gap: .3rem; font-size: .84rem; }
 .wi-navrow .z-navlink .ti { font-size: 15px; }
+
+.wi-field-label { display: flex; align-items: center; gap: .25rem; }
+.wi-field-label .form-label { margin-bottom: .5rem; }
+.wi-field-info { margin-bottom: .5rem; padding: 0; border: 0; background: transparent; color: var(--z-fg-muted); display: inline-flex; font-size: 1rem; line-height: 1; cursor: pointer; opacity: .7; }
+.wi-field-info:hover, .wi-field-info.is-on { opacity: 1; color: var(--z-brand); }
+.wi-toolhead-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

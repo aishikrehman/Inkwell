@@ -11,7 +11,6 @@ const tools = TOOLS.filter((x) => x.category !== 'lists');
   <section class="wi-hero">
     <div class="container-xl">
       <h1 class="wi-hero-title">{{ t('Tools for every Wikimedia wiki') }}</h1>
-      <p class="wi-hero-sub">{{ t('Fix links, import pages and manage categories, matched through Wikidata.') }}</p>
       <div class="btn-list">
         <router-link to="/tools" class="btn btn-primary"><i class="ti ti-apps me-1"></i>{{ t('All tools') }}</router-link>
         <a v-if="!boot.user" :href="loginHref('/')" class="btn"><i class="ti ti-login-2 me-1"></i>{{ t('Log in') }}</a>

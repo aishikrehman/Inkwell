@@ -166,57 +166,62 @@ function open(path: string): void {
 
 <template>
   <div class="wi-tools">
-    <section v-if="!filtering && featured.length" class="wi-hero mb-4" :aria-label="t('Featured')" @mouseenter="stopAuto" @mouseleave="startAuto" @focusin="stopAuto">
-      <div class="wi-hero-track" :style="{ transform: `translateX(-${slide * 100}%)` }">
-        <article v-for="(f, i) in featured" :key="f.id" class="wi-hero-slide" :data-wm="colorOf(f.category)" :aria-hidden="i !== slide">
-          <div class="wi-hero-text">
-            <span class="wi-hero-kicker"><i class="ti ti-star"></i>{{ t('Featured') }} · {{ t(categoryLabel(f.category)) }}</span>
-            <h2 class="wi-hero-name">{{ t(f.name) }}</h2>
-            <p class="wi-hero-short">{{ t(f.description) }}</p>
-            <ul class="wi-hero-feat"><li v-for="x in f.features.slice(0, 3)" :key="x"><i class="ti ti-check"></i>{{ t(x) }}</li></ul>
+    <section v-if="!filtering && featured.length" class="wi-ban mb-4" :aria-label="t('Featured')" @mouseenter="stopAuto" @mouseleave="startAuto" @focusin="stopAuto">
+      <div class="wi-ban-track" :style="{ transform: `translateX(-${slide * 100}%)` }">
+        <article v-for="(f, i) in featured" :key="f.id" class="wi-ban-slide" :data-wm="colorOf(f.category)" :aria-hidden="i !== slide">
+          <div class="wi-ban-text">
+            <span class="wi-ban-kicker">{{ t(categoryLabel(f.category)) }}</span>
+            <h2 class="wi-ban-name">{{ t(f.name) }}</h2>
+            <p class="wi-ban-short">{{ t(f.short) }}</p>
             <div class="d-flex gap-2 flex-wrap">
-              <router-link :to="f.path" class="btn wi-hero-go" :tabindex="i === slide ? 0 : -1">{{ t('Open') }}</router-link>
-              <button type="button" class="btn wi-hero-more" :tabindex="i === slide ? 0 : -1" @click="show(f.id)">{{ t('Details') }}</button>
+              <router-link :to="f.path" class="btn wi-ban-go" :tabindex="i === slide ? 0 : -1">{{ t('Open') }}</router-link>
+              <button type="button" class="btn wi-ban-more" :tabindex="i === slide ? 0 : -1" @click="show(f.id)">{{ t('Details') }}</button>
             </div>
           </div>
-          <span class="wi-hero-art" aria-hidden="true"><i :class="`ti ti-${f.icon}`"></i></span>
+          <span class="wi-ban-art" aria-hidden="true"><i :class="`ti ti-${f.icon}`"></i></span>
         </article>
       </div>
-      <button type="button" class="wi-hero-nav is-prev" :aria-label="t('Previous')" @click="step(-1)"><i class="ti ti-chevron-left"></i></button>
-      <button type="button" class="wi-hero-nav is-next" :aria-label="t('Next')" @click="step(1)"><i class="ti ti-chevron-right"></i></button>
-      <div class="wi-hero-dots">
+      <button type="button" class="wi-ban-nav is-prev" :aria-label="t('Previous')" @click="step(-1)"><i class="ti ti-chevron-left"></i></button>
+      <button type="button" class="wi-ban-nav is-next" :aria-label="t('Next')" @click="step(1)"><i class="ti ti-chevron-right"></i></button>
+      <div class="wi-ban-dots">
         <button v-for="(f, i) in featured" :key="f.id" type="button" :class="{ 'is-on': i === slide }" :aria-label="t(f.name)" :aria-current="i === slide" @click="slide = i"></button>
       </div>
     </section>
 
-    <div class="card mb-3">
-      <div class="card-body wi-tools-bar">
-        <div class="input-icon wi-tools-search">
-          <span class="input-icon-addon"><i class="ti ti-search"></i></span>
-          <input v-model="q" type="search" class="form-control" :placeholder="t('Search tools')" :aria-label="t('Search tools')">
-        </div>
-        <select v-model="status" class="form-select wi-tools-sel" :aria-label="t('Status')">
-          <option v-for="o in statusItems" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-        <select v-model="sort" class="form-select wi-tools-sel" :aria-label="t('Sort by')">
-          <option v-for="o in sortItems" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-        <div class="btn-group" role="group">
-          <button type="button" :class="['btn btn-icon', view === 'grid' ? 'active' : '']" :aria-pressed="view === 'grid'" :aria-label="t('Grid view')" :title="t('Grid view')" @click="view = 'grid'"><i class="ti ti-layout-grid"></i></button>
-          <button type="button" :class="['btn btn-icon', view === 'list' ? 'active' : '']" :aria-pressed="view === 'list'" :aria-label="t('List view')" :title="t('List view')" @click="view = 'list'"><i class="ti ti-list"></i></button>
+    <div class="wi-find">
+      <label class="wi-find-search">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <input v-model="q" type="search" :placeholder="t('Search tools')" :aria-label="t('Search tools')">
+        <button v-if="q" type="button" class="wi-find-clear" :aria-label="t('Clear')" @click="q = ''"><i class="ti ti-x"></i></button>
+      </label>
+      <div class="wi-find-opts">
+        <label class="wi-find-sel"><i class="ti ti-world" aria-hidden="true"></i>
+          <select v-model="project" :aria-label="t('Projects')">
+            <option value="all">{{ t('All projects') }}</option>
+            <option v-for="p in PROJECTS" :key="p.id" :value="p.id">{{ t(p.label) }}</option>
+          </select>
+        </label>
+        <label class="wi-find-sel"><i class="ti ti-circle-dot" aria-hidden="true"></i>
+          <select v-model="status" :aria-label="t('Status')">
+            <option v-for="o in statusItems" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
+        <label class="wi-find-sel"><i class="ti ti-arrows-sort" aria-hidden="true"></i>
+          <select v-model="sort" :aria-label="t('Sort by')">
+            <option v-for="o in sortItems" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
+        <div class="wi-find-view" role="group" :aria-label="t('View')">
+          <button type="button" :class="{ 'is-on': view === 'grid' }" :aria-pressed="view === 'grid'" :aria-label="t('Grid view')" :title="t('Grid view')" @click="view = 'grid'"><i class="ti ti-layout-grid"></i></button>
+          <button type="button" :class="{ 'is-on': view === 'list' }" :aria-pressed="view === 'list'" :aria-label="t('List view')" :title="t('List view')" @click="view = 'list'"><i class="ti ti-list"></i></button>
         </div>
       </div>
     </div>
 
-    <div class="wi-projects mb-3" role="group" :aria-label="t('Projects')">
-      <button type="button" :class="['wi-project', project === 'all' ? 'is-on' : '']" :aria-pressed="project === 'all'" @click="project = 'all'"><i class="ti ti-world"></i><span>{{ t('All projects') }}</span></button>
-      <button v-for="p in PROJECTS" :key="p.id" type="button" :class="['wi-project', project === p.id ? 'is-on' : '']" :aria-pressed="project === p.id" @click="project = p.id"><i :class="`ti ti-${p.icon}`"></i><span>{{ t(p.label) }}</span></button>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" :aria-label="t('Categories')">
-      <button type="button" :class="['z-chip', !cats.length ? 'is-on' : '']" :aria-pressed="!cats.length" @click="cats = []">{{ t('All') }} <b>{{ searched.length }}</b></button>
-      <button v-for="c in visibleCategories" :key="c.id" type="button" :class="['z-chip wm-chip', cats.includes(c.id) ? 'is-on' : '']" :data-wm="c.color" :aria-pressed="cats.includes(c.id)" @click="toggleCat(c.id)">{{ t(c.label) }} <b>{{ counts[c.id] }}</b></button>
-    </div>
+    <nav class="wi-cattabs mb-4" :aria-label="t('Categories')">
+      <button type="button" :class="{ 'is-on': !cats.length }" :aria-pressed="!cats.length" @click="cats = []">{{ t('All') }}<span>{{ searched.length }}</span></button>
+      <button v-for="c in visibleCategories" :key="c.id" type="button" :class="{ 'is-on': cats.includes(c.id) }" :data-wm="c.color" :aria-pressed="cats.includes(c.id)" @click="toggleCat(c.id)"><i :class="`ti ti-${CAT_ICON[c.id] || 'folder'}`"></i>{{ t(c.label) }}<span>{{ counts[c.id] }}</span></button>
+    </nav>
 
     <template v-if="!filtering">
       <section v-for="sh in shelves" :key="sh.id" class="wi-shelf mb-4">
@@ -229,10 +234,10 @@ function open(path: string): void {
           </div>
         </div>
         <div class="wi-shelf-row">
-          <button v-for="tool in sh.tools" :key="tool.id" type="button" class="wi-app" @click="show(tool.id)">
-            <span class="wi-app-ico wm-tint" :data-wm="colorOf(tool.category)" aria-hidden="true"><i :class="`ti ti-${tool.icon}`"></i></span>
-            <span class="wi-app-name">{{ t(tool.name) }}</span>
-            <span class="wi-app-sub">{{ usage(tool.id) || t(categoryLabel(tool.category)) }}</span>
+          <button v-for="tool in sh.tools" :key="tool.id" type="button" class="wi-sapp" @click="show(tool.id)">
+            <span class="wi-sapp-ico wm-tint" :data-wm="colorOf(tool.category)" aria-hidden="true"><i :class="`ti ti-${tool.icon}`"></i></span>
+            <span class="wi-sapp-name">{{ t(tool.name) }}</span>
+            <span class="wi-sapp-sub">{{ usage(tool.id) || t(categoryLabel(tool.category)) }}</span>
           </button>
         </div>
       </section>
@@ -260,11 +265,8 @@ function open(path: string): void {
               <span :class="`badge bg-${statusInfo(tool.status).color}-lt`">{{ t(statusInfo(tool.status).label) }}</span>
             </div>
             <p class="text-secondary mb-1 mt-1">{{ t(tool.short) }}</p>
-            <p v-if="view === 'list'" class="mb-1">{{ t(tool.description) }}</p>
             <div class="wi-tools-meta">
-              <span class="wm-text" :data-wm="colorOf(tool.category)"><i class="ti ti-folder"></i>{{ t(categoryLabel(tool.category)) }}</span>
-              <span><i class="ti ti-world"></i>{{ tool.projects.includes('any') ? t('Any wiki') : tool.projects.map((p) => t(PROJECTS.find((x) => x.id === p)?.label || p)).join(', ') }}</span>
-              <span v-if="tool.needsLogin"><i class="ti ti-lock"></i>{{ t('Needs login') }}</span>
+              <span class="wm-text" :data-wm="colorOf(tool.category)">{{ t(categoryLabel(tool.category)) }}</span>
               <span v-if="usage(tool.id)"><i class="ti ti-chart-bar"></i>{{ usage(tool.id) }}</span>
             </div>
           </div>

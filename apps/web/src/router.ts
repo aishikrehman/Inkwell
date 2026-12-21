@@ -31,7 +31,7 @@ export const router = createRouter({
       meta: { title: 'Main Page', kind: 'main' },
       beforeEnter: (to) => (to.query.pages ? { path: '/tool/linkfixer', query: to.query } : true),
     },
-    { path: '/tools', name: 'tools', component: lazy('./pages/AllTools.vue'), meta: { title: 'All tools', kind: 'special' } },
+    { path: '/tools', name: 'tools', component: lazy('./pages/AllTools.vue'), meta: { title: 'All tools', kind: 'special', head: false } },
     { path: '/tool/linkfixer', name: 'fixer', component: Fixer, meta: { title: 'Link Fixer', kind: 'tool' } },
     { path: '/tool/importer', name: 'importer', component: Importer, meta: { title: 'Importer', kind: 'tool' } },
     { path: '/tool/kitcat', name: 'kitcat', component: lazy('./pages/KitCat.vue'), meta: { title: 'Category Management (kitCat)', kind: 'tool' } },
