@@ -9,14 +9,15 @@ import { acceptCompletion, autocompletion, completionKeymap, snippet, startCompl
 import { wikitext, wikitextStyle } from './wikitext';
 import { wikiCompletions } from './editor/complete';
 import { jumpToMatchingTemplate, selectTemplate, templateMatching, wikiFolding } from './editor/extras';
+import { autoPairs, wikiLint, type Problem } from './editor/lint';
 
 export type EditorCommand =
   | 'undo' | 'redo' | 'find' | 'replace' | 'gotoLine' | 'selectNext' | 'selectAllMatches' | 'addCursorAbove' | 'addCursorBelow'
   | 'foldAll' | 'unfoldAll' | 'fold' | 'unfold' | 'matchBracket' | 'matchTemplate' | 'selectTemplate' | 'comment'
   | 'moveLineUp' | 'moveLineDown' | 'copyLineDown' | 'deleteLine' | 'selectLine' | 'complete';
 
-const props = defineProps<{ modelValue: string; rtl?: boolean; lang?: string; fontSize?: number; wrap?: boolean; placeholder?: string; label?: string; wiki?: string; gutter?: boolean }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string]; selection: [text: string]; history: [state: { undo: number; redo: number }]; cursor: [pos: number]; scroll: [pos: number] }>();
+const props = defineProps<{ modelValue: string; rtl?: boolean; lang?: string; fontSize?: number; wrap?: boolean; placeholder?: string; label?: string; wiki?: string; gutter?: boolean; nospell?: boolean }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string]; selection: [text: string]; history: [state: { undo: number; redo: number }]; cursor: [pos: number]; scroll: [pos: number]; problems: [list: Problem[]] }>();
 
 const host = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
@@ -91,6 +92,8 @@ function makeState(doc: string): EditorState {
       autocompletion({ override: wikiCompletions(() => props.wiki || ''), activateOnTypingDelay: 150, icons: true }),
       wikitext,
       syntaxHighlighting(wikitextStyle),
+      autoPairs,
+      wikiLint({ wiki: () => props.wiki || '', spell: () => !props.nospell, onChange: (list) => emit('problems', list) }),
       Prec.high(keymap.of([
         { key: 'Tab', run: acceptCompletion },
         { key: 'Mod-Shift-\\', run: COMMANDS.matchBracket },

@@ -6,7 +6,7 @@ import { errText, t } from '@/lib/i18n';
 export interface PreviewSection { index: number; level: number; line: string; anchor: string }
 interface Preview { html: string; sections: PreviewSection[]; base: string; lang: string }
 
-const props = withDefaults(defineProps<{ text: string; wiki: string; title: string; delay?: number }>(), { delay: 600 });
+const props = withDefaults(defineProps<{ text: string; wiki: string; title: string; delay?: number }>(), { delay: 1200 });
 const emit = defineEmits<{ jump: [index: number]; rendered: [sections: PreviewSection[]] }>();
 
 const frame = ref<HTMLIFrameElement | null>(null);
@@ -16,8 +16,49 @@ const data = ref<Preview | null>(null);
 const dark = ref(false);
 const ready = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
+let partTimer: ReturnType<typeof setTimeout> | undefined;
 let seq = 0;
+let partSeq = 0;
 let shown = '';
+let fullFor = '';
+let chunkTexts: string[] = [];
+let chunkable = false;
+
+const HEADING = /^(={1,6})[^=\n].*?\1[ \t]*(?:<!--.*?-->[ \t]*)*$/gm;
+function chunksOf(src: string): string[] {
+  const out: string[] = [];
+  let last = 0;
+  HEADING.lastIndex = 0;
+  for (let m = HEADING.exec(src); m; m = HEADING.exec(src)) {
+    out.push(src.slice(last, m.index));
+    last = m.index;
+  }
+  out.push(src.slice(last));
+  return out;
+}
+
+function outputOf(root: Element): Element {
+  return root.querySelector(':scope > .mw-parser-output') || root;
+}
+
+function group(doc: Document, out: Element): HTMLElement[] {
+  const groups: Node[][] = [[]];
+  for (const n of Array.from(out.childNodes)) {
+    if (n.nodeType === 1 && (n as Element).matches('h1, h2, h3, h4, h5, h6, .mw-heading')) groups.push([]);
+    groups[groups.length - 1].push(n);
+  }
+  return groups.map((g, i) => {
+    const d = doc.createElement('div');
+    d.className = 'wi-chunk';
+    d.dataset.chunk = String(i);
+    d.append(...g);
+    return d;
+  });
+}
+
+function markHeadings(root: Element) {
+  for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6')) if (headingId(h)) h.setAttribute('tabindex', '0');
+}
 
 const empty = computed(() => !props.text.trim());
 const head = computed(() => (data.value ? `${data.value.base}\n${data.value.lang}` : ''));
@@ -56,6 +97,7 @@ pre, code { font-family: ui-monospace, Consolas, monospace; background: var(--so
 pre { padding: .75em; white-space: pre-wrap; } code { padding: 0 .25em; }
 blockquote { border-inline-start: 3px solid var(--line); margin: 1em 0; padding: 0 1em; color: var(--muted); }
 .mw-empty-elt, .mw-editsection { display: none; }
+.wi-chunk { display: contents; }
 .navbox { border: 1px solid var(--line); margin-top: 1em; font-size: .88em; width: 100%; }
 html.skin-theme-clientpref-night .infobox, html.skin-theme-clientpref-night .navbox { color: var(--fg); }
 .wi-target { animation: wi-flash 1.2s ease-out; }
@@ -90,10 +132,24 @@ function render() {
   if (shown === d.html) return;
   const scroller = doc.scrollingElement || doc.documentElement;
   const top = scroller.scrollTop;
-  root.innerHTML = d.html;
-  for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6')) if (headingId(h)) h.setAttribute('tabindex', '0');
+  const box = doc.createElement('div');
+  box.innerHTML = d.html;
+  const out = outputOf(box);
+  const fresh = group(doc, out);
+  const old = Array.from(root.querySelectorAll<HTMLElement>('.wi-chunk'));
+  const texts = chunksOf(fullFor);
+  if (chunkable && old.length === fresh.length) {
+    fresh.forEach((c, i) => { if (old[i].innerHTML !== c.innerHTML) old[i].replaceChildren(...Array.from(c.childNodes)); });
+  } else {
+    out.replaceChildren(...fresh);
+    root.replaceChildren(...Array.from(box.childNodes));
+  }
+  markHeadings(root);
+  chunkable = fresh.length === texts.length;
+  chunkTexts = texts;
   scroller.scrollTop = top;
   shown = d.html;
+  if (props.text !== fullFor) onText();
 }
 
 function jumpFrom(h: Element) {
@@ -153,11 +209,14 @@ async function refresh() {
     error.value = '';
     return;
   }
+  if (props.text === fullFor && data.value) return;
   busy.value = true;
   error.value = '';
+  const snap = props.text;
   try {
-    const r = await post<Preview>('/api/wikiedit/preview', { wiki: props.wiki, title: props.title, text: props.text });
+    const r = await post<Preview>('/api/wikiedit/preview', { wiki: props.wiki, title: props.title, text: snap });
     if (n !== seq) return;
+    fullFor = snap;
     const sameHead = data.value && `${data.value.base}\n${data.value.lang}` === `${r.base}\n${r.lang}`;
     data.value = r;
     if (sameHead) render();
@@ -170,9 +229,93 @@ async function refresh() {
   }
 }
 
-function schedule() {
+function schedule(ms = props.delay) {
   clearTimeout(timer);
-  timer = setTimeout(refresh, props.delay);
+  timer = setTimeout(refresh, ms);
+}
+
+async function renderParts(idx: number[]) {
+  const n = ++partSeq;
+  const now = chunksOf(props.text);
+  const parts = idx.map((i) => ({ i, text: now[i] }));
+  try {
+    const r = await post<{ parts: { i: number; html: string }[] }>('/api/wikiedit/preview/parts', { wiki: props.wiki, title: props.title, parts });
+    const doc = docOf();
+    if (n !== partSeq || !doc) return;
+    const cur = chunksOf(props.text);
+    const root = doc.getElementById('wi-root');
+    if (!root || cur.length !== chunkTexts.length) return;
+    const nodes = root.querySelectorAll<HTMLElement>('.wi-chunk');
+    if (nodes.length !== cur.length) return;
+    const scroller = doc.scrollingElement || doc.documentElement;
+    const top = scroller.scrollTop;
+    for (const p of r.parts) {
+      const asked = parts.find((x) => x.i === p.i);
+      if (!asked || cur[p.i] !== asked.text) continue;
+      if (nodes[p.i].innerHTML === p.html) { chunkTexts[p.i] = asked.text; continue; }
+      nodes[p.i].innerHTML = p.html;
+      markHeadings(nodes[p.i]);
+      chunkTexts[p.i] = asked.text;
+    }
+    scroller.scrollTop = top;
+    error.value = '';
+  } catch {}
+}
+
+const MARKUP = /[[\]{}<>'|=*#:;\n&~_]/;
+function quickPatch(node: HTMLElement, before: string, after: string): boolean {
+  let p = 0;
+  while (p < before.length && p < after.length && before[p] === after[p]) p++;
+  let q = 0;
+  while (q < before.length - p && q < after.length - p && before[before.length - 1 - q] === after[after.length - 1 - q]) q++;
+  const removed = before.slice(p, before.length - q);
+  const added = after.slice(p, after.length - q);
+  if (MARKUP.test(removed) || MARKUP.test(added)) return false;
+  let left = before.slice(Math.max(0, p - 24), p);
+  const cut = Math.max(left.lastIndexOf('\n'), ...Array.from(left).map((c, i) => (MARKUP.test(c) ? i : -1)));
+  left = left.slice(cut + 1);
+  let right = before.slice(before.length - q, before.length - q + 24);
+  const stop = right.search(MARKUP);
+  if (stop >= 0) right = right.slice(0, stop);
+  if (left.length + right.length < 4) return false;
+  const doc = node.ownerDocument;
+  const walker = doc.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const needle = left + removed + right;
+  let hit: Text | null = null;
+  let at = -1;
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    const i = n.data.indexOf(needle);
+    if (i >= 0) {
+      if (hit) return false;
+      hit = n;
+      at = i;
+    }
+  }
+  if (!hit) return false;
+  hit.data = hit.data.slice(0, at + left.length) + added + hit.data.slice(at + left.length + removed.length);
+  return true;
+}
+
+function quick(changed: number[], now: string[]) {
+  const doc = docOf();
+  const root = doc?.getElementById('wi-root');
+  if (!root) return;
+  const nodes = root.querySelectorAll<HTMLElement>('.wi-chunk');
+  for (const i of changed) if (nodes[i] && quickPatch(nodes[i], chunkTexts[i], now[i])) chunkTexts[i] = now[i];
+}
+
+function onText() {
+  if (!props.wiki || !props.title || empty.value) { schedule(150); return; }
+  const now = chunksOf(props.text);
+  if (!chunkable || !ready.value || now.length !== chunkTexts.length) { schedule(300); return; }
+  const changed: number[] = [];
+  now.forEach((c, i) => { if (c !== chunkTexts[i]) changed.push(i); });
+  if (!changed.length) return;
+  if (changed.length > 6) { schedule(300); return; }
+  quick(changed, now);
+  clearTimeout(partTimer);
+  partTimer = setTimeout(() => { void renderParts(changed); }, 250);
+  schedule();
 }
 
 function scrollToSection(i: number) {
@@ -195,7 +338,8 @@ function readTheme() {
   dark.value = root.contains('z-theme-dark') || (!root.contains('z-theme-light') && !!media?.matches);
 }
 
-watch(() => [props.text, props.wiki, props.title], schedule);
+watch(() => props.text, onText);
+watch(() => [props.wiki, props.title], () => { fullFor = ''; chunkable = false; schedule(0); });
 watch(dark, applyTheme);
 watch(head, () => { ready.value = false; shown = ''; });
 
@@ -210,7 +354,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(timer);
+  clearTimeout(partTimer);
   seq++;
+  partSeq++;
   media?.removeEventListener('change', readTheme);
   observer?.disconnect();
 });
@@ -242,7 +388,7 @@ defineExpose({ scrollToSection, refresh });
       v-show="data && !empty"
       ref="frame"
       class="we-sp-frame"
-      :class="{ stale: busy || !!error }"
+      :class="{ stale: !!error }"
       :title="t('Preview')"
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerpolicy="no-referrer"
@@ -255,7 +401,7 @@ defineExpose({ scrollToSection, refresh });
 <style>
 .we-sp { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 240px; background: #fff; border-radius: 12px; overflow: hidden; }
 .we-sp.dark { background: #101418; }
-.we-sp-frame { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: transparent; transition: opacity .2s; }
+.we-sp-frame { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: transparent; }
 .we-sp-frame.stale { opacity: .75; }
 .we-sp-status { position: absolute; top: .5rem; inset-inline-end: .75rem; z-index: 2; pointer-events: none; }
 .we-sp-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 600; box-shadow: var(--z-shadow-sm); pointer-events: auto; }

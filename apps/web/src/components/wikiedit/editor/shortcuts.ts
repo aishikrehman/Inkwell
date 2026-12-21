@@ -1,4 +1,4 @@
-export type ShortcutGroup = 'Edit' | 'Find' | 'Navigate' | 'Format' | 'View' | 'Insert';
+export type ShortcutGroup = 'Edit' | 'Find' | 'Navigate' | 'Format' | 'View' | 'Insert' | 'Visual editing';
 
 export interface Shortcut { keys: string; label: string; group: ShortcutGroup }
 
@@ -8,6 +8,7 @@ export const GROUPS: { id: ShortcutGroup; icon: string }[] = [
   { id: 'Edit', icon: 'pencil' },
   { id: 'Format', icon: 'typography' },
   { id: 'Insert', icon: 'square-plus' },
+  { id: 'Visual editing', icon: 'eye-edit' },
   { id: 'Find', icon: 'search' },
   { id: 'Navigate', icon: 'route' },
   { id: 'View', icon: 'layout' },
@@ -46,6 +47,20 @@ const RAW: { keys: string; label: string; group: ShortcutGroup }[] = [
   { keys: 'Mod+I', label: 'Italic', group: 'Format' },
   { keys: 'Mod+2 / Mod+3 / Mod+4', label: 'Heading level 2, 3 or 4', group: 'Format' },
   { keys: 'Mod+0', label: 'Plain paragraph', group: 'Format' },
+
+  { keys: 'Mod+U', label: 'Underline', group: 'Visual editing' },
+  { keys: 'Mod+Shift+5', label: 'Strikethrough', group: 'Visual editing' },
+  { keys: 'Mod+, / Mod+.', label: 'Subscript or superscript', group: 'Visual editing' },
+  { keys: 'Mod+Shift+6', label: 'Code', group: 'Visual editing' },
+  { keys: 'Mod+\\ / Mod+M', label: 'Clear formatting', group: 'Visual editing' },
+  { keys: 'Mod+5 / Mod+6', label: 'Heading level 5 or 6', group: 'Visual editing' },
+  { keys: 'Mod+7 / Mod+8', label: 'Preformatted or quote', group: 'Visual editing' },
+  { keys: 'Mod+K', label: 'Link', group: 'Visual editing' },
+  { keys: 'Mod+Shift+K', label: 'Reference', group: 'Visual editing' },
+  { keys: 'Mod+Shift+V', label: 'Paste as plain text', group: 'Visual editing' },
+  { keys: 'Tab / Shift+Tab', label: 'Indent or outdent a list item', group: 'Visual editing' },
+  { keys: '== / === / * / #', label: 'Type at the start of a line, then a space: heading or list', group: 'Visual editing' },
+  { keys: '[[ / {{ / ~~~~', label: 'Type to add a link, a template or your signature', group: 'Visual editing' },
 
 
   { keys: 'Mod+F', label: 'Find', group: 'Find' },

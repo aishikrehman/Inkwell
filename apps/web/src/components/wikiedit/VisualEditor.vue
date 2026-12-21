@@ -1,5 +1,6 @@
 <script lang="ts">
-export type VisualCmd = 'bold' | 'italic' | 'h2' | 'h3' | 'h4' | 'p' | 'ul' | 'ol' | 'indent' | 'outdent' | 'link' | 'unlink' | 'undo' | 'redo' | 'selectAll' | 'underline' | 'strike' | 'sub' | 'sup' | 'h5' | 'h6';
+export type VisualCmd = 'bold' | 'italic' | 'h2' | 'h3' | 'h4' | 'p' | 'ul' | 'ol' | 'indent' | 'outdent' | 'link' | 'unlink' | 'undo' | 'redo' | 'selectAll' | 'underline' | 'strike' | 'sub' | 'sup' | 'h5' | 'h6' | 'pre' | 'blockquote' | 'code' | 'clear';
+export type VisualAsk = 'link' | 'ref' | 'template' | 'chars' | 'table' | 'media' | 'keys' | 'save' | 'changes' | 'signature';
 export type ChipKind = 'template' | 'ref' | 'file' | 'other';
 export interface VisualNode { kind: ChipKind; dataMw: unknown; wikitext?: string }
 
@@ -57,7 +58,7 @@ import { errText, t } from '@/lib/i18n';
 import type { Ctx } from './shared';
 
 const props = defineProps<{ ctx: Ctx; active: boolean }>();
-const emit = defineEmits<{ text: [wikitext: string]; busy: [busy: boolean]; unavailable: [reason: string]; node: [node: VisualNode] }>();
+const emit = defineEmits<{ text: [wikitext: string]; busy: [busy: boolean]; unavailable: [reason: string]; node: [node: VisualNode]; ask: [what: VisualAsk] }>();
 
 type State = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 const state = ref<State>('idle');
@@ -258,9 +259,10 @@ function onSelection() {
 function restore() {
   const root = el.value;
   if (!root) return false;
-  root.focus();
   const s = window.getSelection();
   if (!s) return false;
+  if (document.activeElement === root && s.rangeCount && inside(s.anchorNode)) return true;
+  root.focus();
   if (saved && inside(saved.startContainer)) {
     s.removeAllRanges();
     s.addRange(saved);
@@ -288,15 +290,18 @@ function selectionText(): string {
 
 function exec(cmd: VisualCmd) {
   if (state.value !== 'ready' || !restore()) return;
-  const block: Partial<Record<VisualCmd, string>> = { h2: '<h2>', h3: '<h3>', h4: '<h4>', h5: '<h5>', h6: '<h6>', p: '<p>' };
+  const block: Partial<Record<VisualCmd, string>> = { h2: '<h2>', h3: '<h3>', h4: '<h4>', h5: '<h5>', h6: '<h6>', p: '<p>', pre: '<pre>', blockquote: '<blockquote>' };
   const plain: Partial<Record<VisualCmd, string>> = {
-    bold: 'bold', italic: 'italic', ul: 'insertUnorderedList', ol: 'insertOrderedList', indent: 'indent', outdent: 'outdent', unlink: 'unlink', undo: 'undo', redo: 'redo', selectAll: 'selectAll', underline: 'underline', strike: 'strikeThrough', sub: 'subscript', sup: 'superscript',
+    bold: 'bold', italic: 'italic', ul: 'insertUnorderedList', ol: 'insertOrderedList', indent: 'indent', outdent: 'outdent', unlink: 'unlink', undo: 'undo', redo: 'redo', selectAll: 'selectAll', underline: 'underline', strike: 'strikeThrough', sub: 'subscript', sup: 'superscript', clear: 'removeFormat',
   };
   if (block[cmd]) document.execCommand('formatBlock', false, block[cmd]);
   else if (cmd === 'link') {
     const sel = selectionText().trim();
     if (!sel) return;
     document.execCommand('insertHTML', false, linkHtml(sel, sel, /^https?:\/\//i.test(sel)));
+  } else if (cmd === 'code') {
+    const sel = selectionText();
+    document.execCommand('insertHTML', false, `<code>${escapeHtml(sel || t('Text'))}</code>`);
   } else if (plain[cmd]) document.execCommand(plain[cmd]!, false);
   if (cmd !== 'selectAll') schedule();
 }
@@ -314,7 +319,71 @@ function insertWikitext(wt: string) {
   insertHtml(`<span data-wi-raw="${id}" contenteditable="false" title="${escapeHtml(t('Click to edit'))}">${escapeHtml(shown)}</span>&#8203;`);
 }
 
-function onInput() { schedule(); }
+function blockOf(n: Node | null): HTMLElement | null {
+  let x: Node | null = n;
+  while (x && x !== el.value) {
+    if (x.nodeType === 1 && /^(P|DIV|H[1-6]|LI|PRE|BLOCKQUOTE|DD|DT|TD|TH)$/.test((x as Element).tagName)) return x as HTMLElement;
+    x = x.parentNode;
+  }
+  return null;
+}
+
+function textBeforeCaret(): { before: string; node: Node; offset: number } | null {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed || !inside(sel.anchorNode)) return null;
+  const node = sel.anchorNode!;
+  const block = blockOf(node);
+  const r = document.createRange();
+  r.selectNodeContents(block || el.value!);
+  r.setEnd(node, sel.anchorOffset);
+  return { before: r.toString(), node, offset: sel.anchorOffset };
+}
+
+function dropBefore(n: number) {
+  const sel = window.getSelection();
+  if (!sel) return;
+  for (let i = 0; i < n; i++) sel.modify('extend', 'backward', 'character');
+  document.execCommand('delete', false);
+}
+
+const LINE_RULES: [RegExp, VisualCmd][] = [[/^[*-] $/, 'ul'], [/^(#|1[.)]) $/, 'ol'], [/^====== $/, 'h6'], [/^===== $/, 'h5'], [/^==== $/, 'h4'], [/^=== $/, 'h3'], [/^== $/, 'h2'], [/^> $/, 'blockquote'], [/^: $/, 'indent']];
+
+function autoformat(e: Event) {
+  const data = (e as InputEvent).data;
+  if (!data || (e as InputEvent).inputType !== 'insertText') return;
+  const at = textBeforeCaret();
+  if (!at) return;
+  const b = at.before.replace(/\u00a0/g, ' ');
+  if (data === ' ') {
+    for (const [re, cmd] of LINE_RULES) {
+      const m = re.exec(b);
+      if (m) { dropBefore(m[0].length); exec(cmd); return; }
+    }
+  }
+  if (data === '[' && b.endsWith('[[')) { dropBefore(2); emit('ask', 'link'); return; }
+  if (data === '{' && b.endsWith('{{')) { dropBefore(2); emit('ask', 'template'); return; }
+  if (data === '~' && b.endsWith('~~~~')) { dropBefore(4); insertWikitext('~~~~'); return; }
+  if (data === '>' && /<ref>$/i.test(b)) { dropBefore(5); emit('ask', 'ref'); }
+}
+
+function onInput(e: Event) {
+  const ie = e as InputEvent;
+  if (ie.inputType === 'insertText' && ie.data && /[ [{~>]/.test(ie.data)) {
+    const snap = { data: ie.data, inputType: ie.inputType } as unknown as Event;
+    setTimeout(() => autoformat(snap), 0);
+  }
+  schedule();
+}
+
+function inList(): HTMLElement | null {
+  const s = window.getSelection();
+  let x: Node | null = s && s.rangeCount ? s.anchorNode : null;
+  while (x && x !== el.value) {
+    if (x.nodeType === 1 && (x as Element).tagName === 'LI') return x as HTMLElement;
+    x = x.parentNode;
+  }
+  return null;
+}
 
 function onPaste(e: ClipboardEvent) {
   const text = e.clipboardData?.getData('text/plain');
@@ -344,15 +413,45 @@ function onClick(e: MouseEvent) {
   emit('node', { kind: (chip.getAttribute('data-wi-chip') as ChipKind) || 'other', dataMw });
 }
 
+const KEYS: Record<string, VisualCmd> = {
+  b: 'bold', i: 'italic', u: 'underline', ',': 'sub', '.': 'sup', '\\': 'clear', m: 'clear',
+  Digit0: 'p', Digit2: 'h2', Digit3: 'h3', Digit4: 'h4', Digit5: 'h5', Digit6: 'h6', Digit7: 'pre', Digit8: 'blockquote',
+};
+const SHIFT_KEYS: Record<string, VisualCmd> = { Digit5: 'strike', Digit6: 'code', KeyZ: 'redo' };
+const SHIFT_ASK: Record<string, VisualAsk> = { KeyK: 'ref', Slash: 'keys' };
+
 function onKeydown(e: KeyboardEvent) {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (k === 'b' || k === 'i') {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && inList()) {
     e.preventDefault();
-    exec(k === 'b' ? 'bold' : 'italic');
-  } else if (k === 's' && dirty) {
-    sync().catch(() => {});
+    exec(e.shiftKey ? 'outdent' : 'indent');
+    return;
   }
+  const mod = e.ctrlKey || e.metaKey;
+  if (!mod && e.altKey && e.shiftKey) {
+    if (e.code === 'KeyS') { e.preventDefault(); emit('ask', 'save'); }
+    else if (e.code === 'KeyV') { e.preventDefault(); emit('ask', 'changes'); }
+    return;
+  }
+  if (!mod || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.shiftKey) {
+    const c = SHIFT_KEYS[e.code];
+    if (c) { e.preventDefault(); exec(c); return; }
+    const a = SHIFT_ASK[e.code];
+    if (a) { e.preventDefault(); emit('ask', a); return; }
+    if (e.code === 'KeyV') {
+      e.preventDefault();
+      void navigator.clipboard?.readText().then((txt) => { if (restore()) { document.execCommand('insertText', false, txt); schedule(); } }).catch(() => {});
+    }
+    return;
+  }
+  if (k === 'k') { e.preventDefault(); emit('ask', 'link'); return; }
+  if (k === '/') { e.preventDefault(); emit('ask', 'keys'); return; }
+  if (k === 'z') { e.preventDefault(); exec('undo'); return; }
+  if (k === 'y') { e.preventDefault(); exec('redo'); return; }
+  const c = KEYS[e.code] || KEYS[k];
+  if (c) { e.preventDefault(); exec(c); return; }
+  if (k === 's' && dirty) sync().catch(() => {});
 }
 
 watch(() => props.active, (on) => {

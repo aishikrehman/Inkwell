@@ -10,7 +10,8 @@ import LoginCard from '@/components/LoginCard.vue';
 import WikiChooser from '@/components/WikiChooser.vue';
 import ZModal from '@/components/z/ZModal.vue';
 import CodeEditor, { type EditorCommand } from '@/components/wikiedit/CodeEditor.vue';
-import VisualEditor, { type VisualCmd, type VisualNode } from '@/components/wikiedit/VisualEditor.vue';
+import type { Problem } from '@/components/wikiedit/editor/lint';
+import VisualEditor, { type VisualAsk, type VisualCmd, type VisualNode } from '@/components/wikiedit/VisualEditor.vue';
 import FixLinksPanel from '@/components/wikiedit/FixLinksPanel.vue';
 import CategoriesPanel from '@/components/wikiedit/CategoriesPanel.vue';
 import RefsPanel from '@/components/wikiedit/RefsPanel.vue';
@@ -85,6 +86,17 @@ const panelOf = (v: unknown): PanelId | null => {
 const route = useRoute();
 const router = useRouter();
 const editor = ref<InstanceType<typeof CodeEditor> | null>(null);
+const problems = ref<Problem[]>([]);
+const problemsOpen = ref(false);
+const problemCount = computed(() => {
+  const c = { error: 0, warning: 0, spelling: 0 };
+  for (const p of problems.value) c[p.severity]++;
+  return c;
+});
+function goProblem(p: Problem) {
+  problemsOpen.value = false;
+  editor.value?.select(p.from, p.to);
+}
 const ve = ref<InstanceType<typeof VisualEditor> | null>(null);
 const sp = ref<InstanceType<typeof SplitPreview> | null>(null);
 const visEl = ref<HTMLDivElement | null>(null);
@@ -420,6 +432,18 @@ watch(veBusy, (b) => {
 });
 
 function onVisualText(v: string) { text.value = v; }
+function onVisualAsk(a: VisualAsk) {
+  if (a === 'link') openDlg('link');
+  else if (a === 'template') openDlg('tpl-insert');
+  else if (a === 'table') openDlg('table-new');
+  else if (a === 'media') openDlg('media-insert');
+  else if (a === 'chars') openDlg('chars');
+  else if (a === 'ref') put('<ref>${1}</ref>${0}', '<ref></ref>');
+  else if (a === 'signature') put('~~~~${0}', '~~~~');
+  else if (a === 'keys') dlg.value = 'keys';
+  else if (a === 'save') void openSave();
+  else if (a === 'changes') void showChanges();
+}
 function onVisualUnavailable(reason: string) {
   visualOk.value = false;
   visualWhy.value = reason;
@@ -814,6 +838,7 @@ function inEditor(e: KeyboardEvent) {
   return !!el?.closest?.('.we-editor, .wi-ve-body');
 }
 function onKey(e: KeyboardEvent) {
+  if (e.defaultPrevented) return;
   if (isPaletteKey(e)) { e.preventDefault(); openPalette(); return; }
   if (isShortcutsKey(e)) { e.preventDefault(); dlg.value = 'keys'; return; }
   const mod = e.ctrlKey || e.metaKey;
@@ -978,7 +1003,7 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
             <CodeEditor
               ref="editor" v-model="text" class="we-cm" :rtl="rtl" :lang="ctx.lang" :font-size="s.fontSize" :wrap="s.wrap" :gutter="s.gutter" :wiki="target" :label="t('Wikitext')"
               :placeholder="page ? (page.exists ? '' : t('Start writing the new page…')) : ''"
-              @selection="onSelection" @history="hist = $event" @cursor="onCursor" @scroll="onEditorScroll"
+              @selection="onSelection" @history="hist = $event" @cursor="onCursor" @scroll="onEditorScroll" @problems="problems = $event"
             />
           </div>
           <div v-if="s.mode === 'split' && page" class="we-pane we-live">
@@ -987,7 +1012,7 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
           <div v-if="s.mode === 'visual' && visualOk !== false && page" ref="visEl" class="we-pane we-vis" @scroll.passive="onVisScroll">
             <VisualEditor
               ref="ve" :ctx="ctx" :active="visual && editing"
-              @text="onVisualText" @busy="veBusy = $event" @unavailable="onVisualUnavailable" @node="onNode"
+              @text="onVisualText" @busy="veBusy = $event" @unavailable="onVisualUnavailable" @node="onNode" @ask="onVisualAsk"
             />
           </div>
         </div>
@@ -1063,12 +1088,37 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
     <footer class="we-statusbar" role="status">
       <span v-if="page"><i class="ti ti-hash" aria-hidden="true"></i>{{ sectionName }}</span>
       <span v-if="page && !visual">{{ t('Line {line}, column {col}', lineCol) }}</span>
+      <button
+        v-if="page && !visual" type="button" class="we-probbtn" :class="{ on: problemsOpen }" :aria-expanded="problemsOpen"
+        :title="t('Problems')" @click="problemsOpen = !problemsOpen"
+      >
+        <span class="is-error"><i class="ti ti-circle-x" aria-hidden="true"></i>{{ problemCount.error }}</span>
+        <span class="is-warning"><i class="ti ti-alert-triangle" aria-hidden="true"></i>{{ problemCount.warning }}</span>
+        <span class="is-spelling"><i class="ti ti-abc" aria-hidden="true"></i>{{ problemCount.spelling }}</span>
+      </button>
       <span v-if="page">{{ t('{n} words', { n: words }) }}</span>
       <span v-if="page" class="d-none d-md-inline">{{ t('{n} characters', { n: text.length }) }}</span>
       <span v-if="veBusy" class="we-busy"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ t('Converting…') }}</span>
       <span class="ms-auto">{{ t(modes.find((m) => m.id === s.mode)?.label || '') }}</span>
       <span v-if="page" :class="dirty ? 'we-st-dirty' : 'we-st-clean'"><i :class="dirty ? 'ti ti-point-filled' : 'ti ti-check'" aria-hidden="true"></i>{{ dirty ? t('Unsaved changes') : t('No changes yet.') }}</span>
     </footer>
+
+    <div v-if="problemsOpen && page && !visual" class="we-problems" role="dialog" :aria-label="t('Problems')">
+      <div class="we-problems-head">
+        <strong>{{ t('Problems') }}</strong>
+        <button type="button" class="btn btn-sm btn-icon" :aria-label="t('Close')" @click="problemsOpen = false"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+      <div v-if="!problems.length" class="we-problems-empty"><i class="ti ti-circle-check" aria-hidden="true"></i>{{ t('No problems found') }}</div>
+      <ul v-else class="we-problems-list">
+        <li v-for="(p, i) in problems.slice(0, 300)" :key="i">
+          <button type="button" :class="'is-' + p.severity" @click="goProblem(p)">
+            <i :class="'ti ti-' + (p.severity === 'error' ? 'circle-x' : p.severity === 'warning' ? 'alert-triangle' : 'abc')" aria-hidden="true"></i>
+            <span class="we-problems-msg">{{ p.message }}<template v-if="p.fix"> → {{ p.fix }}</template></span>
+            <span class="we-problems-line">{{ t('Line {line}', { line: p.line ?? '' }) }}</span>
+          </button>
+        </li>
+      </ul>
+    </div>
 
     <EditorPalette v-model:open="palette" :commands="commands" :query="paletteQuery" />
     <ShortcutsDialog v-if="dlg === 'keys'" :open="true" @update:open="closeDlg" />
@@ -1104,7 +1154,7 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
 
 <style>
 .we-app { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--z-surface-2); color: var(--z-fg); font-size: 15px; }
-.we-top { display: flex; align-items: center; gap: .4rem; padding: .35rem .6rem; background: var(--z-surface); border-bottom: 1px solid var(--z-border); min-height: 52px; }
+.we-top { display: flex; align-items: center; gap: .4rem; padding: .35rem .6rem; background: var(--z-surface); border-bottom: 1px solid var(--z-border); height: 52px; flex: none; box-sizing: border-box; overflow: hidden; }
 .we-ibtn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--z-fg); font-size: 1.2rem; cursor: pointer; }
 .we-ibtn:hover:not(:disabled) { background: var(--z-hover); }
 .we-ibtn:disabled { opacity: .4; cursor: default; }
@@ -1164,8 +1214,22 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
 .we-h { margin: .75rem 0 .5rem; font-size: .95rem; font-weight: 650; }
 .we-save { display: flex; flex-direction: column; gap: .25rem; min-width: min(28rem, 80vw); }
 .we-note { margin: 0; }
-.we-statusbar { display: flex; align-items: center; gap: 1rem; padding: .25rem .75rem; min-height: 30px; font-size: .875rem; color: var(--z-fg-muted); background: var(--z-surface); border-top: 1px solid var(--z-border); overflow-x: auto; white-space: nowrap; }
+.we-statusbar { display: flex; align-items: center; gap: 1rem; padding: .25rem .75rem; height: 30px; flex: none; box-sizing: border-box; overflow: hidden; white-space: nowrap; font-size: .875rem; color: var(--z-fg-muted); background: var(--z-surface); border-top: 1px solid var(--z-border); overflow-x: auto; white-space: nowrap; }
 .we-statusbar span { display: inline-flex; align-items: center; gap: .25rem; }
+.we-probbtn { display: inline-flex; align-items: center; gap: .6rem; height: 24px; padding: 0 .5rem; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.we-probbtn:hover, .we-probbtn.on { background: var(--z-hover); border-color: var(--z-border); }
+.we-probbtn .is-error i, .we-problems .is-error i { color: #d93025; }
+.we-probbtn .is-warning i, .we-problems .is-warning i { color: #e37400; }
+.we-probbtn .is-spelling i, .we-problems .is-spelling i { color: #1a73e8; }
+.we-problems { position: fixed; inset-inline-start: .75rem; bottom: 36px; z-index: 30; width: min(34rem, calc(100vw - 1.5rem)); max-height: min(22rem, 50vh); display: flex; flex-direction: column; background: var(--z-surface); border: 1px solid var(--z-border); border-radius: 12px; box-shadow: var(--z-shadow-lg, 0 8px 28px rgba(0,0,0,.18)); overflow: hidden; }
+.we-problems-head { display: flex; align-items: center; justify-content: space-between; padding: .4rem .5rem .4rem .9rem; border-bottom: 1px solid var(--z-border); }
+.we-problems-empty { display: flex; align-items: center; gap: .5rem; padding: 1.25rem; color: var(--z-fg-muted); }
+.we-problems-empty i { color: #188038; font-size: 1.2rem; }
+.we-problems-list { list-style: none; margin: 0; padding: .25rem; overflow-y: auto; }
+.we-problems-list button { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .4rem .55rem; border: 0; border-radius: 8px; background: transparent; color: var(--z-fg); font: inherit; font-size: .9rem; text-align: start; cursor: pointer; }
+.we-problems-list button:hover, .we-problems-list button:focus-visible { background: var(--z-hover); outline: none; }
+.we-problems-msg { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.we-problems-line { flex: none; color: var(--z-fg-muted); font-size: .8rem; }
 .we-st-dirty { color: var(--z-orange, #b35900); }
 .we-st-clean { color: var(--z-green, #2f7d32); }
 .we-busy .spinner-border { width: .8rem; height: .8rem; }
