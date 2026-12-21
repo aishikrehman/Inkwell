@@ -15,6 +15,7 @@ import fixRoutes from './routes/fix';
 import importRoutes from './routes/importer';
 import runRoutes from './routes/runs';
 import kitcatRoutes from './routes/kitcat';
+import wikieditRoutes from './routes/wikiedit';
 import fileusageRoutes from './routes/fileusage';
 import wsocrRoutes from './routes/wsocr';
 import draftsRoutes from './routes/drafts';
@@ -93,6 +94,7 @@ export async function buildApp({ logger = true }: { logger?: boolean } = {}) {
   await app.register(editRoutes);
   await app.register(runRoutes);
   await app.register(kitcatRoutes);
+  await app.register(wikieditRoutes);
   await app.register(fileusageRoutes);
   await app.register(wsocrRoutes);
   await app.register(draftsRoutes);

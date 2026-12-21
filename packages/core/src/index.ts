@@ -29,3 +29,4 @@ export * from './redirects';
 export * from './drafts';
 export * from './wsocr';
 export * from './fileusage';
+export * from './wikiedit';

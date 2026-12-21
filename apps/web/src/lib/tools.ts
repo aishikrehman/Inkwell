@@ -391,6 +391,21 @@ export const TOOLS: Tool[] = [
     needsLogin: true,
     features: ['Usage on every wiki', 'Handles namespace aliases and galleries', 'Diff for each page', 'Pause and stop'],
   },
+  {
+    id: 'wikiedit',
+    name: 'WikiEdit',
+    short: 'Edits a page with the other tools built in',
+    description: 'A code editor for any wiki page with wikitext highlighting, preview, diff and the other tools (Link Fixer, categories, references, tags, rules, disambiguation, translation) working on the text before you save.',
+    path: '/tool/wikiedit',
+    icon: 'file-pencil',
+    category: 'editing',
+    projects: ['any'],
+    tags: ['editor', 'wikitext', 'codemirror', 'preview', 'diff', 'link fixer', 'categories', 'references', 'tags', 'translate'],
+    added: '2026-12-21',
+    status: 'new',
+    needsLogin: true,
+    features: ['CodeMirror editor with wikitext highlighting, search and replace, RTL', 'Preview and diff against the loaded revision', 'Tools work on the editor text and show a diff before applying', 'Automatic edit summary from the tools used', 'Edit-conflict detection with a merge view', 'Drafts kept in the browser'],
+  },
 ];
 
 export function toolById(id: string): Tool | undefined {

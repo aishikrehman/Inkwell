@@ -33,6 +33,7 @@ export const router = createRouter({
     { path: '/tool/linkfixer', name: 'fixer', component: Fixer, meta: { title: 'Link Fixer', kind: 'tool' } },
     { path: '/tool/importer', name: 'importer', component: Importer, meta: { title: 'Importer', kind: 'tool' } },
     { path: '/tool/kitcat', name: 'kitcat', component: lazy('./pages/KitCat.vue'), meta: { title: 'Category Management (kitCat)', kind: 'tool' } },
+    { path: '/tool/wikiedit', name: 'wikiedit', component: lazy('./pages/tools/WikiEdit.vue'), meta: { title: 'WikiEdit', kind: 'tool' } },
     { path: '/tool/fileusage', name: 'fileusage', component: lazy('./pages/tools/FileUsage.vue'), meta: { title: 'File usage replacer', kind: 'tool' } },
     { path: '/tool/wsocr', name: 'wsocr', component: lazy('./pages/tools/WsOcr.vue'), meta: { title: 'Wikisource OCR', kind: 'tool' } },
     { path: '/tool/drafts', name: 'drafts', component: lazy('./pages/tools/Drafts.vue'), meta: { title: 'Move to draft', kind: 'tool' } },
