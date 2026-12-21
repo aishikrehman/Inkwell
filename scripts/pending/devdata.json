@@ -1,0 +1,111 @@
+{
+  "tools": [
+    {
+      "id": "sparql",
+      "name": "SPARQL editor",
+      "short": "Runs Wikidata queries and turns results into page lists",
+      "description": "Writes and runs Wikidata Query Service queries with examples and prefixes, shows results as a table, map or chart, exports CSV and sends the results as a page list to other tools.",
+      "path": "/tool/sparql",
+      "icon": "database-search",
+      "category": "wikidata",
+      "projects": ["any"],
+      "tags": ["sparql", "query", "wdqs", "wikidata", "map", "chart", "csv", "list"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": ["Code editor with examples and prefixes", "Table, map and chart", "CSV and JSON export", "Results as a page list for other tools"]
+    },
+    {
+      "id": "lexemes",
+      "name": "Lexeme & Wiktionary lab",
+      "short": "Browses and builds lexemes, and makes Wiktionary entries from them",
+      "description": "Finds Wikidata lexemes, creates new ones and adds forms and senses after a review, then builds a Wiktionary entry from a lexeme with the wiki's own entry layout.",
+      "path": "/tool/lexemes",
+      "icon": "vocabulary",
+      "category": "wikidata",
+      "projects": ["lexemes", "wiktionary", "wikidata"],
+      "tags": ["lexeme", "lexicographical", "forms", "senses", "wiktionary", "dictionary", "entry"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": ["Search and read lexemes", "New lexemes with a duplicate check", "Forms and senses after a review", "Wiktionary entry in the wiki's own layout"]
+    },
+    {
+      "id": "sdc",
+      "name": "SDC tagger",
+      "short": "Adds depicts and captions to Commons files in batch",
+      "description": "Loads Commons files, suggests depicts (P180) from their categories, lets you add depicts and captions to many files, shows what will change and saves with a delay.",
+      "path": "/tool/sdc",
+      "icon": "photo-check",
+      "category": "files",
+      "projects": ["commons"],
+      "tags": ["structured data", "sdc", "depicts", "P180", "captions", "commons", "batch"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["Depicts for many files at once", "Suggestions from file categories", "Captions in any language", "Review, then save with pause and stop"]
+    },
+    {
+      "id": "studio",
+      "name": "Template & module studio",
+      "short": "Edits and tests templates and Lua modules, and migrates parameters",
+      "description": "Edits a template or Lua module with its /doc and TemplateData, renders sample calls before saving, runs the Lua console, and renames, merges or removes parameters in every page that uses the template after a review.",
+      "path": "/tool/studio",
+      "icon": "code",
+      "category": "editing",
+      "projects": ["any"],
+      "tags": ["template", "module", "lua", "scribunto", "templatedata", "parameters", "sandbox", "migrate"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": ["Code, /doc and TemplateData side by side", "Renders sample calls with unsaved code", "Lua console", "Parameter migrator with review, pause and stop"]
+    },
+    {
+      "id": "scripts",
+      "name": "Script & gadget manager",
+      "short": "Finds, installs and removes user scripts and gadgets",
+      "description": "Browses a directory of user scripts, shows their code, installs or removes them in your common.js or global.js after a review, and switches this wiki's gadgets on or off.",
+      "path": "/tool/scripts",
+      "icon": "puzzle",
+      "category": "editing",
+      "projects": ["any"],
+      "tags": ["user scripts", "gadgets", "common.js", "global.js", "install", "javascript", "css"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["Searchable script directory", "Read the code before installing", "This wiki or all wikis", "Gadgets on or off"]
+    },
+    {
+      "id": "workflows",
+      "name": "Workflows",
+      "short": "Chains page lists, edits, moves and Wikidata changes",
+      "description": "Builds a kept workflow from a page source and steps (Recipes tools, find and replace, added text, a move, Wikidata labels), checks every page and runs it with a delay, pause and stop.",
+      "path": "/tool/workflows",
+      "icon": "route",
+      "category": "editing",
+      "projects": ["any"],
+      "tags": ["workflow", "batch", "automation", "recipes", "move", "replace", "wikidata", "awb"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["Page list from a category, template, search or SPARQL", "Recipes tools, replace, move and Wikidata steps", "Every page checked before running", "Kept per user"]
+    }
+  ],
+  "routes": [
+    { "file": "apps/api/src/routes/sparql.ts", "export": "default" },
+    { "file": "apps/api/src/routes/lexemes.ts", "export": "default" },
+    { "file": "apps/api/src/routes/sdc.ts", "export": "default" },
+    { "file": "apps/api/src/routes/studio.ts", "export": "default" },
+    { "file": "apps/api/src/routes/scripts.ts", "export": "default" },
+    { "file": "apps/api/src/routes/workflows.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/tool/sparql", "name": "sparql", "component": "./pages/tools/Sparql.vue", "title": "SPARQL editor", "chooser": true },
+    { "path": "/tool/lexemes", "name": "lexemes", "component": "./pages/tools/Lexemes.vue", "title": "Lexeme & Wiktionary lab", "chooser": true },
+    { "path": "/tool/sdc", "name": "sdc", "component": "./pages/tools/SdcTagger.vue", "title": "SDC tagger", "chooser": false },
+    { "path": "/tool/studio", "name": "studio", "component": "./pages/tools/Studio.vue", "title": "Template & module studio", "chooser": true },
+    { "path": "/tool/scripts", "name": "scripts", "component": "./pages/tools/Scripts.vue", "title": "Script & gadget manager", "chooser": true },
+    { "path": "/tool/workflows", "name": "workflows", "component": "./pages/tools/Workflows.vue", "title": "Workflows", "chooser": true }
+  ],
+  "editTools": ["lexemes", "sdc", "studio", "scripts", "workflows"]
+}

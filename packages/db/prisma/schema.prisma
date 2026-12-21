@@ -19,6 +19,10 @@ model User {
   edits       Edit[]
   worklists   Worklist[]
   translations TranslationDraft[]
+  batchRuns   BatchRun[]
+  meSettings  MeSettings?
+  inboxSnoozes InboxSnooze[]
+  cloudDrafts CloudDraft[]
 }
 
 model Session {
@@ -124,5 +128,91 @@ model TranslationDraft {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   @@unique([userId, source, wiki, sourceTitle])
+  @@index([userId, updatedAt])
+}
+
+model BatchRun {
+  id        Int         @id @default(autoincrement())
+  userId    Int
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      String      @db.VarChar(16)
+  wiki      String      @db.VarChar(64)
+  clientKey String?     @db.VarChar(64)
+  label     String      @default("") @db.VarChar(500)
+  status    String      @default("recorded") @db.VarChar(16)
+  total     Int         @default(0)
+  delayMs   Int         @default(2000)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  items     BatchItem[]
+  @@index([userId, updatedAt])
+  @@index([userId, clientKey])
+}
+
+model BatchItem {
+  id            Int       @id @default(autoincrement())
+  runId         Int
+  run           BatchRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+  pos           Int
+  op            String    @db.VarChar(16)
+  title         String    @db.VarChar(512)
+  target        String?   @db.VarChar(512)
+  baseRevid     Int?
+  revid         Int?
+  existed       Boolean   @default(true)
+  created       Boolean   @default(false)
+  deleted       Boolean   @default(false)
+  protection    String    @default("[]") @db.Text
+  applied       String    @default("[]") @db.Text
+  summary       String    @db.Text
+  rollback      String?   @db.VarChar(16)
+  rollbackNote  String?   @db.VarChar(255)
+  rollbackRevid Int?
+  at            DateTime  @default(now())
+  rolledAt      DateTime?
+  @@index([runId, pos])
+}
+
+model MeSettings {
+  userId     Int      @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyGoal  Int      @default(5)
+  watchWikis String   @default("[]") @db.Text
+  updatedAt  DateTime @updatedAt
+}
+
+model InboxSnooze {
+  id     Int      @id @default(autoincrement())
+  userId Int
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    String   @db.VarChar(191)
+  until  DateTime
+  @@unique([userId, key])
+}
+
+model SavedWorkflow {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  name      String   @db.VarChar(120)
+  wiki      String   @default("") @db.VarChar(64)
+  data      String   @db.MediumText
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model CloudDraft {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wiki      String   @db.VarChar(64)
+  title     String   @db.VarChar(255)
+  text      String   @db.MediumText
+  baseRevid Int      @default(0)
+  editedAt  DateTime
+  deleted   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  @@unique([userId, wiki, title])
   @@index([userId, updatedAt])
 }

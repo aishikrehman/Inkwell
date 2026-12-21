@@ -1,0 +1,16 @@
+# Common rules for agents adding tools (Inkwell)
+
+Repo: D:\@Claude\WikiImporter. Read CLAUDE.md, README.md, docs/NEW-TOOLS-BRIEF.md (how a tool is built: core logic in packages/core with offline tests using a fake fetch, a Fastify route file in apps/api/src/routes, a Vue page in apps/web/src/pages/tools, components in apps/web/src/components/<tool>/, UI rules) and docs/SURFACES.md. Look at an existing tool end to end first (e.g. Redirects or Worklists).
+
+Idea source: D:\@Claude\WikiOps is the maintainer's own earlier app (Vue 3 + Fastify). Its tools are in apps/web/src/views/tools/*.vue, apps/web/src/components/**, apps/api/src/routes/extra/*.ts, packages/shared/src/*.ts, packages/batch. Read the matching files and reuse logic where it fits, rewritten to Inkwell's structure, stack (Prisma/MariaDB, not Drizzle/SQLite; Inkwell's UI components, not Codex) and conventions.
+
+Shared files — to avoid clashing with six other agents working at the same time:
+- Do NOT edit apps/api/src/app.ts, apps/web/src/router.ts, apps/web/src/lib/tools.ts, apps/api/src/edits.ts, packages/shared/i18n/bn.json, scripts/pending-tools.json, and do not run scripts/integrate-tool.cjs, finish-tool.sh or merge-bn.cjs.
+- Instead write scripts/pending/<your-group>.json: { "tools": [registry entries in the same shape as entries in scripts/pending-tools.json], "routes": [{ "file": "apps/api/src/routes/x.ts", "export": "default" }], "pages": [{ "path": "/tool/x", "name": "x", "component": "./pages/tools/X.vue", "title": "X", "chooser": true }], "editTools": ["x"] } — editTools = ids that make wiki edits (logged in My edits).
+- packages/core/src/index.ts: you may append `export * from './yourfile';` lines (one Edit, re-read first). Avoid exporting names that already exist (run `npx tsc -p packages/core`).
+- Database: if you need tables, append your models to packages/db/prisma/schema.prisma (re-read right before one Edit; only add, never change others' models except adding a relation field on User), then run `cd packages/db && npx prisma generate` (an EPERM on the engine DLL is harmless; types still generate). Do NOT run migrate; the integrator creates one migration at the end.
+- Bangla: every new t() key goes in packages/shared/i18n/parts/<your-group>.bn.json in bnwiki's own terms.
+
+Rules: site name only from SITE_NAME / SUMMARY_TAIL exported by '@wi/shared' (or `{site}` inside t() keys) — never literal. English t() keys. UI: easy to understand, each part easy to tell apart, easy on the eyes (soft tints, AA contrast, light and dark), responsive from 360px phones to wide screens, little text (help behind ⓘ), status as colour + icon + word, one primary button per step. No needless comments, no demo data, no hard-coded wiki or language. Edit summaries end with SUMMARY_TAIL. Respect bot policy: batch writes need a delay, pause/stop, and a review step.
+No network to Wikimedia from the sandbox: test with fake fetch; never save, move, delete or send anything on any wiki. Do not commit.
+Done when: `npx tsc -p packages/core`, `npm test -w @wi/core`, `npx tsc -p apps/api --noEmit` pass, and `cd apps/web && npx vue-tsc --noEmit` shows no errors in your files. Report: files, what works, what is untested, and your scripts/pending/<group>.json.

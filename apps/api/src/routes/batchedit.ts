@@ -2,6 +2,7 @@ import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { applyRulesLimited, batchEditPage, edit, readRulesPage, RULE_PACKS, validateRules, WikiError, type Rule } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, revid, site, text, title, tokenOf } from '../http';
 
 const SUFFIX = SUMMARY_TAIL;
@@ -82,6 +83,7 @@ export default async function batcheditRoutes(app: FastifyInstance) {
     const token = await tokenOf(req);
     const r = await edit(target.api, token, { title: t, text: content, summary: sum, baseRevid: revid(b.baseRevid), minor: b.minor === true });
     await logEdit(req, { tool: 'batchedit', wiki: target.dbname, title: r.title || t, revid: r.revid, summary: sum, changes: n, nochange: r.nochange });
+    await recordBatch(req, { tool: 'batchedit', wiki: target.dbname, op: 'edit', title: r.title || t, revid: r.revid, baseRevid: revid(b.baseRevid), nochange: r.nochange, summary: sum });
     return { revid: r.revid, nochange: r.nochange, title: r.title || t, summary: sum };
   });
 }

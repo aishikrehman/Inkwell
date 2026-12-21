@@ -11,6 +11,8 @@ import { NS, nsName, siteInfo, type SiteInfo } from './sites';
 import { applyTags, findTagTemplates, normalizeTagSet, type TagSet } from './tagger';
 import { translateWikitext } from './translate';
 import { interlanguageTemplates } from './wrappers';
+import { checkTypos, applyTypoPlan, readBnRules, readSpellingChoices, readTypoPicks, readUserTypoRules, typoSummary, type TypoListSource } from './typos';
+import { normalizeInfoboxMapping, proposeInfobox } from './infobox';
 
 export const TRANSFORMS = [
   { id: 'linkfixer', source: true, options: ['extraWrappers', ...(Object.keys(ALL_FIXES) as (keyof FixOptions)[])] },
@@ -22,6 +24,8 @@ export const TRANSFORMS = [
   { id: 'translate', source: true, options: ['engine', 'from', 'to'] },
   { id: 'fileusage', source: false, options: ['from', 'to'] },
   { id: 'redirects', source: false, options: ['choices'] },
+  { id: 'typos', source: false, options: ['lists', 'rules', 'typos', 'spelling', 'localize', 'ignore'] },
+  { id: 'infobox', source: false, options: ['mapping', 'qid'] },
 ] as const;
 
 export type TransformId = (typeof TRANSFORMS)[number]['id'];
@@ -250,6 +254,49 @@ export async function runTransform(id: TransformId, ctx: TransformContext, text:
       const changes = choices.filter((c) => c.action === 'retarget').map((c) => ({ kind: 'redirect', from: c.raw, to: c.to! }));
       const notes = r.skipped ? [`${r.skipped} links were skipped.`] : [];
       return done(lang, r.text, r.retargeted ? changes : [], { redirects: r.retargeted }, notes, { redirects: found.redirects });
+    }
+    case 'typos': {
+      let rules: ReturnType<typeof readUserTypoRules>;
+      try {
+        rules = readUserTypoRules(o.rules);
+      } catch (e) {
+        return fail((e as Error).message, 'badrules');
+      }
+      let plan: Parameters<typeof applyTypoPlan>[1];
+      try {
+        plan = { spelling: readSpellingChoices(o.spelling), localize: readBnRules(o.localize), typos: o.typos !== undefined ? readTypoPicks(o.typos) : undefined };
+      } catch (e) {
+        return fail((e as Error).message);
+      }
+      const notes: string[] = [];
+      if (!plan.typos) {
+        const lists: TypoListSource[] = Array.isArray(o.lists)
+          ? (o.lists as unknown[]).slice(0, 5).flatMap((x) => { const s = obj(x); return typeof s.wiki === 'string' && /^[a-z0-9_]{2,40}$/.test(s.wiki) ? [{ wiki: s.wiki, page: str(s.page, 255) || null }] : []; })
+          : [];
+        const found = await checkTypos(target, text, { lists, userRules: rules, localize: null, ignore: strings(o.ignore, 2000, 2000) }, siteInfo);
+        for (const l of found.lists) if (l.error) notes.push(`${l.wiki}: ${l.error === 'nolist' ? 'no typo list' : l.error}`);
+        plan.typos = found.hits.map((h) => ({ start: h.start, end: h.end, from: h.from, to: h.to }));
+      }
+      const r = applyTypoPlan(text, plan);
+      const changes: TransformChange[] = [
+        ...plan.typos.filter((p) => text.slice(p.start, p.end) === p.from).map((p) => ({ kind: 'typo', from: p.from, to: p.to })),
+        ...(plan.spelling || []).map((c) => ({ kind: 'spelling', from: c.forms.filter((f) => f !== c.to).join(', '), to: c.to })),
+        ...Object.entries(r.counts).map(([id, n]) => ({ kind: 'localize', from: id, to: '', label: String(n) })),
+      ];
+      if (r.text === text) return { text, changes: [], summary: withSuffix(typoSummary(lang, r)), notes };
+      return { text: r.text, changes, summary: withSuffix(typoSummary(lang, r)), notes };
+    }
+    case 'infobox': {
+      const mapping = normalizeInfoboxMapping(o.mapping);
+      if (!Object.keys(mapping).length) fail('Give a mapping (options.mapping).', 'nomapping');
+      const qid = typeof o.qid === 'string' && /^Q\d+$/.test(o.qid) ? o.qid : undefined;
+      const r = await proposeInfobox(target, title, text, mapping, { qid });
+      const changes = r.changes.map((c) => ({ kind: 'param', from: c.from, to: c.to, label: `${c.param} ← ${c.property}` }));
+      const notes = r.status === 'ok' || r.status === 'nothing' ? r.skipped.filter((s) => s.reason !== 'filled').map((s) => `${s.param}: ${s.reason}`) : [r.status];
+      const summary = lang === 'bn'
+        ? `উইকিউপাত্ত থেকে তথ্যছকের ${changes.length.toLocaleString('bn')}টি খালি প্যারামিটার পূরণ`
+        : `Filled ${changes.length} empty infobox ${changes.length === 1 ? 'parameter' : 'parameters'} from Wikidata`;
+      return { text: changes.length ? r.text : text, changes, summary: withSuffix(r.qid ? `${summary} ([[d:${r.qid}|${r.qid}]])` : summary), notes, data: { qid: r.qid, template: r.template, skipped: r.skipped } };
     }
   }
   return fail('Unknown tool.', 'notool');

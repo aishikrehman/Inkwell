@@ -1,0 +1,23 @@
+{
+  "tools": [
+    { "id": "flickr", "name": "Flickr → Commons", "short": "Copies freely licensed Flickr photos to Commons", "description": "Finds Flickr photos by link or search, checks their licence and earlier transfers, and uploads the free ones to Wikimedia Commons with full file pages.", "path": "/tool/flickr", "icon": "brand-flickr", "category": "files", "projects": ["commons"], "tags": ["flickr", "commons", "upload", "licence", "import", "photos"], "added": "2026-12-21", "status": "new", "needsLogin": true, "features": ["Photo, album, photostream or search", "Only free licences pass", "Finds files already on Commons", "Pause, stop and a delay between uploads"] },
+    { "id": "gphotos", "name": "Google Photos import", "short": "Uploads photos from your Google Photos", "description": "Pick photos in Google Photos; they are downloaded in your browser, checked for duplicates and uploaded with file details.", "path": "/tool/gphotos", "icon": "brand-google-photos", "category": "files", "projects": ["commons", "wikipedia"], "tags": ["google photos", "upload", "photos", "import"], "added": "2026-12-21", "status": "new", "needsLogin": true, "features": ["Google's own picker", "Nothing kept on the server", "Duplicate check", "Removes GPS from photos"] },
+    { "id": "shootme", "name": "Photos needed nearby", "short": "Map of nearby places that need a photo", "description": "Shows Wikidata items around you or on the map that have no image, with a list view and a link to upload a photo.", "path": "/tool/shootme", "icon": "camera-pin", "category": "files", "projects": ["wikidata", "commons"], "tags": ["map", "nearby", "wikidata", "photos", "WikiShootMe", "P18"], "added": "2026-12-21", "status": "new", "needsLogin": false, "features": ["Near me", "Map or list", "Only places without a photo", "Upload to Commons"] },
+    { "id": "avtrim", "name": "Audio and video cutter", "short": "Trims audio and cuts video in your browser", "description": "Trim audio with fades or cut a part of a video in the browser, then upload the clip with file details.", "path": "/tool/avtrim", "icon": "scissors", "category": "files", "projects": ["commons", "wikipedia"], "tags": ["audio", "video", "trim", "cut", "wav", "webm", "upload"], "added": "2026-12-21", "status": "new", "needsLogin": true, "features": ["Waveform with fades", "Video in and out points", "WAV or WebM", "Upload with duplicate check"] },
+    { "id": "voice", "name": "Voice typing", "short": "Write wikitext by speaking", "description": "Dictate in many languages; spoken commands make headings, links and punctuation, and the text opens in WikiEdit.", "path": "/tool/voice", "icon": "microphone", "category": "files", "projects": ["any"], "tags": ["voice", "speech", "dictation", "typing", "accessibility"], "added": "2026-12-21", "status": "new", "needsLogin": false, "features": ["Many languages", "Spoken commands to wikitext", "Copy or open in WikiEdit", "Reusable in WikiEdit"] }
+  ],
+  "routes": [
+    { "file": "apps/api/src/routes/reader.ts", "export": "default" },
+    { "file": "apps/api/src/routes/clouddrafts.ts", "export": "default" },
+    { "file": "apps/api/src/routes/mediax.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/read/:domain/:title(.*)*", "name": "reader", "component": "./pages/Reader.vue", "title": "Reader", "kind": "special", "chooser": false, "head": false },
+    { "path": "/tool/flickr", "name": "flickr", "component": "./pages/tools/Flickr.vue", "title": "Flickr → Commons", "chooser": false },
+    { "path": "/tool/gphotos", "name": "gphotos", "component": "./pages/tools/GPhotos.vue", "title": "Google Photos import", "chooser": true },
+    { "path": "/tool/shootme", "name": "shootme", "component": "./pages/tools/ShootMe.vue", "title": "Photos needed nearby", "chooser": true },
+    { "path": "/tool/avtrim", "name": "avtrim", "component": "./pages/tools/AvTrim.vue", "title": "Audio and video cutter", "chooser": true },
+    { "path": "/tool/voice", "name": "voice", "component": "./pages/tools/Voice.vue", "title": "Voice typing", "chooser": true }
+  ],
+  "editTools": ["flickr"]
+}

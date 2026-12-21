@@ -70,6 +70,7 @@ const RAW: { keys: string; label: string; group: ShortcutGroup }[] = [
 
   { keys: 'Mod+G', label: 'Go to line', group: 'Navigate' },
   { keys: 'Mod+Shift+O', label: 'Go to section', group: 'Navigate' },
+  { keys: 'Mod+Shift+F', label: 'Search pages', group: 'Navigate' },
   { keys: 'Mod+Shift+\\', label: 'Go to the matching bracket', group: 'Navigate' },
   { keys: 'Mod+Home / Mod+End', label: 'Start or end of the page', group: 'Navigate' },
   { keys: 'Mod+Shift+[ / Mod+Shift+]', label: 'Fold or unfold here', group: 'Navigate' },

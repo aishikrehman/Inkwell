@@ -1,0 +1,94 @@
+{
+  "tools": [
+    {
+      "id": "archiver",
+      "name": "Talk page archiver",
+      "short": "Archives old threads of a talk page",
+      "description": "Moves old threads of a talk page, by age or by hand, to numbered or dated archive subpages and keeps the archive box up to date, after a review.",
+      "path": "/tool/archiver",
+      "icon": "archive",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["talk", "archive", "discussion", "threads", "cleanup"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["By age or by hand", "Numbered or dated archives", "Updates the archive box and bot counter", "Shows every change before saving"]
+    },
+    {
+      "id": "discussion",
+      "name": "Discussion helper",
+      "short": "Reads, replies and counts votes on discussion pages",
+      "description": "Shows a discussion page as threads, replies under any comment with the right indentation and signature, starts topics and counts support and oppose votes.",
+      "path": "/tool/discussion",
+      "icon": "messages",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["talk", "discussion", "reply", "vote", "village pump", "threads"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": ["Threads and comments at a glance", "Replies with the right indentation and signature", "Start a new topic", "Vote counts by your own keywords"]
+    },
+    {
+      "id": "massmessage",
+      "name": "Mass message",
+      "short": "Sends one message to many talk pages",
+      "description": "Posts one message as a new section on many talk pages from a delivery list or a list of users, checks opt-outs first and sends page by page or through the MassMessage extension.",
+      "path": "/tool/massmessage",
+      "icon": "mail-forward",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["massmessage", "message", "talk", "newsletter", "users", "batch"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["Delivery lists, pasted lists or any page list", "Skips opted-out, blocked and missing users", "MassMessage extension when you have the right", "Page by page with pause and stop"]
+    },
+    {
+      "id": "mentor",
+      "name": "Mentor inbox",
+      "short": "Newcomers' edits and questions, with quick welcome, thanks and replies",
+      "description": "Shows a mentor's mentees (or new accounts), their recent and reverted edits and questions on talk and help pages, with quick welcome, thanks and replies after a preview.",
+      "path": "/tool/mentor",
+      "icon": "school",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["mentor", "newcomers", "growth", "welcome", "thanks", "talk", "questions"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": ["My mentees or new accounts", "Recent and reverted edits", "Questions on talk and help pages", "Welcome, message, reply and thank with preview"]
+    },
+    {
+      "id": "campaign",
+      "name": "Campaign kit",
+      "short": "Sets up an edit-a-thon: event page, sign-up, worklist, tracking and a daily digest",
+      "description": "Creates the event and sign-up pages from a template, links a worklist, tracks participants' edits, new articles and bytes in the date range, and posts a daily digest.",
+      "path": "/tool/campaign",
+      "icon": "calendar-event",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["editathon", "campaign", "event", "participants", "contributions", "digest", "outreach"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": ["Event page from a template", "Sign-up page and participant list", "Edits, new articles and bytes per participant", "Daily digest as wikitext, CSV export"]
+    }
+  ],
+  "routes": [
+    { "file": "apps/api/src/routes/archiver.ts", "export": "default" },
+    { "file": "apps/api/src/routes/discussion.ts", "export": "default" },
+    { "file": "apps/api/src/routes/massmessage.ts", "export": "default" },
+    { "file": "apps/api/src/routes/mentor.ts", "export": "default" },
+    { "file": "apps/api/src/routes/campaign.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/tool/archiver", "name": "archiver", "component": "./pages/tools/TalkArchiver.vue", "title": "Talk page archiver", "kind": "tool", "chooser": true },
+    { "path": "/tool/discussion", "name": "discussion", "component": "./pages/tools/Discussion.vue", "title": "Discussion helper", "kind": "tool", "chooser": true },
+    { "path": "/tool/massmessage", "name": "massmessage", "component": "./pages/tools/MassMessage.vue", "title": "Mass message", "kind": "tool", "chooser": true },
+    { "path": "/tool/mentor", "name": "mentor", "component": "./pages/tools/Mentor.vue", "title": "Mentor inbox", "kind": "tool", "chooser": true },
+    { "path": "/tool/campaign", "name": "campaign", "component": "./pages/tools/Campaign.vue", "title": "Campaign kit", "kind": "tool", "chooser": true }
+  ],
+  "editTools": ["archiver", "discussion", "massmessage", "mentor", "campaign"]
+}

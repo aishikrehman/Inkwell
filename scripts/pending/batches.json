@@ -1,0 +1,10 @@
+{
+  "tools": [],
+  "routes": [
+    { "file": "apps/api/src/routes/batches.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/wiki/Special\\:Batches", "name": "batches", "component": "./pages/special/Batches.vue", "title": "Batches", "kind": "special", "chooser": false }
+  ],
+  "editTools": []
+}

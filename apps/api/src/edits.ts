@@ -5,7 +5,7 @@ import { WikiError, edit } from '@wi/core';
 import { HttpError, bad, body, site, tokenOf } from './http';
 import { worklistSaved } from './routes/worklists';
 
-const TOOLS = new Set(['fixer', 'importer', 'kitcat', 'labels', 'tagger', 'reffill', 'wdmerge', 'sitelinks', 'filebatch', 'wsindex', 'batchedit', 'disambig', 'batchstatements', 'pagecreator', 'welcome', 'batchmove', 'redirects', 'drafts', 'wsocr', 'fileusage', 'wikiedit', 'recipes', 'health', 'worklists', 'media', 'translate']);
+const TOOLS = new Set(['fixer', 'importer', 'kitcat', 'labels', 'tagger', 'reffill', 'wdmerge', 'sitelinks', 'filebatch', 'wsindex', 'batchedit', 'disambig', 'batchstatements', 'pagecreator', 'welcome', 'batchmove', 'redirects', 'drafts', 'wsocr', 'fileusage', 'wikiedit', 'recipes', 'health', 'worklists', 'media', 'translate', 'archiver', 'discussion', 'massmessage', 'mentor', 'campaign', 'patrol', 'deletion', 'typos', 'infobox', 'missing', 'flickr', 'lexemes', 'sdc', 'studio', 'scripts', 'workflows']);
 
 export async function logEdit(req: FastifyRequest, e: { tool: string; wiki: string; title: string; revid: number | null; summary: string; changes?: number; nochange?: boolean }) {
   const userId = req.session.userId;

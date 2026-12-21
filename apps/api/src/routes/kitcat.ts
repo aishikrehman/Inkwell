@@ -5,6 +5,7 @@ import {
 } from '@wi/core';
 import { summary, type SummaryKind } from '@wi/shared';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, engine, names, revid, site, text, title, titles, tokenOf } from '../http';
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -138,6 +139,7 @@ export default async function kitcatRoutes(app: FastifyInstance) {
     const sum = given || (await catSummary(target, b)) || summary(target.lang, 'catedit', { changes: str(b.detail, 300) });
     const r = await edit(target.api, token, { title: t, text: content, summary: sum, baseRevid: revid(b.baseRevid), minor: b.minor === true });
     await logEdit(req, { tool: 'kitcat', wiki: target.dbname, title: r.title || t, revid: r.revid, summary: sum, changes: count(b.changes), nochange: r.nochange });
+    await recordBatch(req, { tool: 'kitcat', wiki: target.dbname, op: 'edit', title: r.title || t, revid: r.revid, baseRevid: revid(b.baseRevid), nochange: r.nochange, summary: sum });
     return { revid: r.revid, nochange: r.nochange, title: r.title || t };
   });
 

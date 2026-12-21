@@ -8,6 +8,7 @@ import { bootError, loadBoot } from '@/lib/session';
 import { loadWikis } from '@/lib/wikis';
 import WikiChooser from '@/components/WikiChooser.vue';
 import TopBar from '@/components/shell/TopBar.vue';
+import OfflineBanner from '@/components/OfflineBanner.vue';
 import SiteFooter from '@/components/shell/SiteFooter.vue';
 
 const route = useRoute();
@@ -26,6 +27,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <OfflineBanner />
   <main v-if="bare" id="content" class="wi-bare">
     <router-view />
   </main>

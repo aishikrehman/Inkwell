@@ -9,7 +9,7 @@ export interface SiteConfig {
   belowCategories: string[];
 }
 
-export interface SiteConfigInfo { wiki: string; page: string; exists: boolean; revid: number | null; config: SiteConfig; warnings: string[] }
+export interface SiteConfigInfo { wiki: string; page: string; exists: boolean; revid: number | null; config: SiteConfig; warnings: string[]; extra?: Record<string, unknown> }
 
 const loaded = reactive<Record<string, SiteConfigInfo | null>>({});
 const pending = new Set<string>();

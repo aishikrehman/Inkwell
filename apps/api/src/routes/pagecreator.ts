@@ -2,6 +2,7 @@ import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { diff, pageStates, parseBlocks, parseTable, placeholders, plannedText, readPage, tablePages, writePage, type TitleMode, type WriteMode } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, revid, site, text, title, titles, tokenOf } from '../http';
 
 const SUFFIX = SUMMARY_TAIL;
@@ -89,6 +90,7 @@ export default async function pagecreatorRoutes(app: FastifyInstance) {
     const token = await tokenOf(req);
     const r = await writePage(wiki, token, { title: t, text: content, mode: m, summary, baseRevid: revid(b.baseRevid), minor: b.minor === true, separator: separator(b.separator) });
     if (!r.skipped) await logEdit(req, { tool: 'pagecreator', wiki: wiki.dbname, title: r.title, revid: r.revid, summary, changes: 1, nochange: r.nochange });
+    if (!r.skipped) await recordBatch(req, { tool: 'pagecreator', wiki: wiki.dbname, op: 'edit', title: r.title, revid: r.revid, baseRevid: revid(b.baseRevid), created: r.created, nochange: r.nochange, summary });
     return { ...r, summary };
   });
 }

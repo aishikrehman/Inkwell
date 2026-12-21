@@ -11,6 +11,7 @@ import WikiChooser from '@/components/WikiChooser.vue';
 import ZModal from '@/components/z/ZModal.vue';
 import CodeEditor, { type EditorCommand } from '@/components/wikiedit/CodeEditor.vue';
 import type { Problem } from '@/components/wikiedit/editor/lint';
+import PageSearch from '@/components/search/PageSearch.vue';
 import VisualEditor, { type VisualAsk, type VisualCmd, type VisualNode } from '@/components/wikiedit/VisualEditor.vue';
 import FixLinksPanel from '@/components/wikiedit/FixLinksPanel.vue';
 import CategoriesPanel from '@/components/wikiedit/CategoriesPanel.vue';
@@ -87,6 +88,14 @@ const route = useRoute();
 const router = useRouter();
 const editor = ref<InstanceType<typeof CodeEditor> | null>(null);
 const problems = ref<Problem[]>([]);
+const pageSearch = ref(false);
+function onSearchPick(title: string) {
+  titleInput.value = title;
+  void open(title);
+}
+function onSearchItem(id: string) {
+  window.open(`/read/www.wikidata.org/${encodeURIComponent(id)}`, '_blank', 'noopener');
+}
 const problemsOpen = ref(false);
 const problemCount = computed(() => {
   const c = { error: 0, warning: 0, spelling: 0 };
@@ -841,6 +850,7 @@ function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return;
   if (isPaletteKey(e)) { e.preventDefault(); openPalette(); return; }
   if (isShortcutsKey(e)) { e.preventDefault(); dlg.value = 'keys'; return; }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === 'KeyF' && targetWiki.value) { e.preventDefault(); pageSearch.value = true; return; }
   const mod = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
   if (!mod && e.altKey && e.shiftKey && (k === 'p' || e.code === 'KeyP')) { e.preventDefault(); void showPreview(); return; }
@@ -895,11 +905,14 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
   <div class="we-app" :class="[`is-${s.mode}`]">
     <header class="we-top">
       <button type="button" class="we-ibtn" :title="t('Back to {site}')" :aria-label="t('Back to {site}')" @click="goBack"><i class="ti ti-arrow-left"></i></button>
-      <button type="button" class="we-doc" :title="t('Open a page')" @click="openDialog">
-        <i class="ti ti-file-text" aria-hidden="true"></i>
-        <span class="we-doc-title">{{ page ? page.title : t('Open a page') }}</span>
-        <span v-if="targetWiki" class="we-doc-wiki">{{ target }}</span>
-      </button>
+      <div class="we-docbox">
+        <button type="button" class="we-doc" :title="t('Search pages') + ' (Ctrl+Shift+F)'" @click="targetWiki ? (pageSearch = true) : openDialog()">
+          <i class="ti ti-file-text" aria-hidden="true"></i>
+          <span class="we-doc-title">{{ page ? page.title : t('Open a page') }}</span>
+          <i v-if="targetWiki" class="ti ti-search we-doc-search" aria-hidden="true"></i>
+        </button>
+        <button v-if="targetWiki" type="button" class="we-doc-wiki" :title="t('Change wiki')" @click="openDialog">{{ target }}</button>
+      </div>
       <div class="we-badges">
         <span v-if="page && !page.exists" class="badge bg-green-lt">{{ t('New page') }}</span>
         <span v-if="page?.redirect" class="badge bg-orange-lt">{{ t('Redirect') }}</span>
@@ -1120,6 +1133,7 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
       </ul>
     </div>
 
+    <PageSearch v-if="targetWiki" v-model:open="pageSearch" :wiki="target" @pick="onSearchPick" @item="onSearchItem" />
     <EditorPalette v-model:open="palette" :commands="commands" :query="paletteQuery" />
     <ShortcutsDialog v-if="dlg === 'keys'" :open="true" @update:open="closeDlg" />
     <TableDialog v-if="dlg === 'table-new' || dlg === 'table-edit' || dlg === 'table-paste'" :open="true" :ctx="ctx" :cursor="dlgCursor" :mode="dlg === 'table-edit' ? 'edit' : dlg === 'table-paste' ? 'paste' : 'new'" @update:open="closeDlg" @edit="applyEdit" />
@@ -1163,7 +1177,10 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
 .we-doc:hover { background: var(--z-hover); border-color: var(--z-border); }
 .we-doc > i { font-size: 1.25rem; color: var(--z-brand); }
 .we-doc-title { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.we-doc-wiki { font-size: .8rem; padding: .05rem .45rem; border-radius: 999px; background: var(--z-brand-soft); color: var(--z-fg); white-space: nowrap; }
+.we-docbox { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; }
+.we-doc-search { font-size: 1rem !important; color: var(--z-fg-muted) !important; }
+.we-doc-wiki { font: inherit; font-size: .8rem; padding: .1rem .55rem; border: 1px solid transparent; border-radius: 999px; background: var(--z-brand-soft); color: var(--z-fg); white-space: nowrap; cursor: pointer; }
+.we-doc-wiki:hover { border-color: color-mix(in srgb, var(--z-brand) 35%, transparent); }
 .we-badges { display: flex; gap: .3rem; flex-wrap: nowrap; overflow: hidden; min-width: 0; }
 .we-quick { display: flex; align-items: center; gap: .2rem; margin-inline-start: auto; }
 .we-modes { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--z-surface-2); border: 1px solid var(--z-border); margin: 0 .25rem; }
@@ -1271,7 +1288,7 @@ const modes: { id: EditMode; icon: string; label: string }[] = [
 @media (max-width: 767.98px) {
   .we-modes button span, .we-save-btn span { display: none; }
   .we-doc { max-width: none; flex: 1 1 auto; }
-  .we-doc-wiki { display: none; }
+  .we-docbox { flex: 1 1 auto; }
   .we-top { gap: .15rem; padding: .3rem .35rem; }
   .we-src { padding: .25rem; }
 }

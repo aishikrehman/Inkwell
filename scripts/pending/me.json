@@ -1,0 +1,35 @@
+{
+  "tools": [
+    {
+      "id": "usersummary",
+      "name": "User summary",
+      "short": "XTools-style overview of any user on any wiki",
+      "description": "Edit counts by namespace, most edited pages, timecard, edits per month, rights and blocks, and the global account with recent edits on every wiki.",
+      "path": "/tool/usersummary",
+      "icon": "user-search",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["user", "xtools", "edit counter", "statistics", "global", "rights", "blocks"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": [
+        "Edits by namespace from XTools, or from recent edits",
+        "Timecard and edits per month",
+        "Rights and block history",
+        "Global accounts and recent edits on all wikis"
+      ]
+    }
+  ],
+  "routes": [
+    { "file": "apps/api/src/routes/me.ts", "export": "default" },
+    { "file": "apps/api/src/routes/inbox.ts", "export": "default" },
+    { "file": "apps/api/src/routes/usersummary.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/wiki/Special:Me", "name": "me", "component": "./pages/special/Me.vue", "title": "My dashboard", "kind": "special", "chooser": false },
+    { "path": "/wiki/Special:Inbox", "name": "inbox", "component": "./pages/special/Inbox.vue", "title": "Inbox", "kind": "special", "chooser": false },
+    { "path": "/tool/usersummary", "name": "usersummary", "component": "./pages/tools/UserSummary.vue", "title": "User summary", "kind": "tool", "chooser": true }
+  ],
+  "editTools": []
+}

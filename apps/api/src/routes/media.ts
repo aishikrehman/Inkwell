@@ -9,6 +9,8 @@ import {
   unusedInCategory, validateSvg, verifyCommonsCopy, LANG_CODE, MAX_SVG_BYTES, PROPERTY_FILES, type DrStep,
 } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
+import { fileTitle, pagePrior } from '@wi/core';
 import { HttpError, bad, body, engine, revid, site, text, title, titles, tokenOf } from '../http';
 
 const BODY_LIMIT = 8 * 1024 * 1024;
@@ -360,6 +362,7 @@ export default async function mediaRoutes(app: FastifyInstance) {
       r = await moveFile(target, await tokenOf(req), { from, to, reason, redirect: b.redirect !== false, moveTalk: b.moveTalk !== false });
     } catch (e) { rethrow(e); }
     await logEdit(req, { tool: 'media', wiki: target.dbname, title: r.to, revid: null, summary: reason, changes: 1 });
+    await recordBatch(req, { tool: 'media', wiki: target.dbname, op: 'move', title: from, target: r.to, summary: reason });
     return r;
   });
 
@@ -497,11 +500,13 @@ export default async function mediaRoutes(app: FastifyInstance) {
       if (!why) throw bad('Give a reason.', 'noreason');
       reason = summary('delete', target.lang, why);
     }
+    const prior = await pagePrior(target, fileTitle(target, t)).catch(() => null);
     let r: Awaited<ReturnType<typeof deleteFile>>;
     try {
       r = await deleteFile(target, await tokenOf(req), t, reason);
     } catch (e) { rethrow(e); }
     await logEdit(req, { tool: 'media', wiki: target.dbname, title: r.title, revid: null, summary: reason, changes: 1 });
+    await recordBatch(req, { tool: 'media', wiki: target.dbname, op: 'delete', title: r.title, prior, summary: reason });
     return r;
   });
 
@@ -531,11 +536,13 @@ export default async function mediaRoutes(app: FastifyInstance) {
     const expiry = str(b.expiry, 60) || 'infinite';
     if (!/^(infinite|indefinite|infinity|never|\d+\s*(hours?|days?|weeks?|months?|years?)|\d{4}-\d{2}-\d{2}(T[\d:]+Z?)?)$/i.test(expiry)) throw bad('Bad expiry.', 'badexpiry');
     const reason = summary('protect', target.lang, str(b.reason, 300));
+    const prior = await pagePrior(target, fileTitle(target, title(b.title, 'file name'))).catch(() => null);
     let r: { title: string };
     try {
       r = await protectFile(target, await tokenOf(req), title(b.title, 'file name'), { upload: level(b.upload), move: level(b.move), expiry, reason });
     } catch (e) { rethrow(e); }
     await logEdit(req, { tool: 'media', wiki: target.dbname, title: r.title, revid: null, summary: reason, changes: 1 });
+    await recordBatch(req, { tool: 'media', wiki: target.dbname, op: 'protect', title: r.title, prior, applied: ['upload', 'move'], summary: reason });
     return r;
   });
 
@@ -567,6 +574,7 @@ export default async function mediaRoutes(app: FastifyInstance) {
     const sum = summary('tag', target.lang, str(b.comment, 300), { tag: tag.replace(/^\{\{([^|}]*).*$/s, '{{$1}}') });
     const r = await edit(target.api, await tokenOf(req), { title: t, text: text(b.text), summary: sum, baseRevid: revid(b.baseRevid) });
     await logEdit(req, { tool: 'media', wiki: target.dbname, title: r.title || t, revid: r.revid, summary: sum, changes: 1, nochange: r.nochange });
+    await recordBatch(req, { tool: 'media', wiki: target.dbname, op: 'edit', title: r.title || t, revid: r.revid, baseRevid: revid(b.baseRevid), nochange: r.nochange, summary: sum });
     return r;
   });
 

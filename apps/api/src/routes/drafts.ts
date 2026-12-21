@@ -4,6 +4,7 @@ import {
   addTalkSection, checkDrafts, draftSpace, draftTitle, edit, fillDraftMessage, firstRevisionUser, movePage, readPage, userTalkTitle, moveRights, draftWithTemplate, WikiError,
 } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, site, title, titles, tokenOf } from '../http';
 
 const SUFFIX = SUMMARY_TAIL;
@@ -63,6 +64,7 @@ export default async function draftsRoutes(app: FastifyInstance) {
 
     const moved = await movePage(target.api, token, { from: t, to, reason, noredirect: b.noredirect === true, movetalk: true, watch: b.watch === true });
     await logEdit(req, { tool: 'drafts', wiki: target.dbname, title: `${moved.from} → ${moved.to}`, revid: null, summary: reason, changes: 1 });
+    await recordBatch(req, { tool: 'drafts', wiki: target.dbname, op: 'move', title: moved.from, target: moved.to, summary: reason });
     const errors: string[] = [...moved.errors];
 
     let templateRevid: number | null = null;
@@ -76,6 +78,7 @@ export default async function draftsRoutes(app: FastifyInstance) {
           const r = await edit(target.api, token, { title: page.title, text, summary, baseRevid: page.revid });
           templateRevid = r.revid;
           await logEdit(req, { tool: 'drafts', wiki: target.dbname, title: page.title, revid: r.revid, summary, changes: 1, nochange: r.nochange });
+          await recordBatch(req, { tool: 'drafts', wiki: target.dbname, op: 'edit', title: page.title, revid: r.revid, baseRevid: page.revid, nochange: r.nochange, summary });
         }
       } catch (e) {
         errors.push(`template: ${(e as Error).message}`);
@@ -92,6 +95,7 @@ export default async function draftsRoutes(app: FastifyInstance) {
         const r = await addTalkSection(target.api, token, talk, fillDraftMessage(heading, moved.from, moved.to), fillDraftMessage(message, moved.from, moved.to), summary);
         notified = { title: r.title, revid: r.revid, user: creator };
         await logEdit(req, { tool: 'drafts', wiki: target.dbname, title: r.title, revid: r.revid, summary, changes: 1 });
+        await recordBatch(req, { tool: 'drafts', wiki: target.dbname, op: 'edit', title: r.title, revid: r.revid, summary });
       } catch (e) {
         errors.push(`notice: ${(e as Error).message}`);
       }

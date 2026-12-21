@@ -2,6 +2,7 @@ import { SITE_NAME } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { catSyntax, edit, fileInfo, fileTitle, normCat, planContext, planFiles, regexOf, subcategories, type FileAction, type PlanContext, type SiteInfo } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, names, revid, site, text, title, titles, tokenOf } from '../http';
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -113,6 +114,7 @@ export default async function filebatchRoutes(app: FastifyInstance) {
     const r = await edit(target.api, token, { title: t, text: content, summary: sum, baseRevid: revid(b.baseRevid) });
     const n = Number(b.changes);
     await logEdit(req, { tool: 'filebatch', wiki: target.dbname, title: r.title || t, revid: r.revid, summary: sum, changes: Number.isInteger(n) && n > 0 ? n : 1, nochange: r.nochange });
+    await recordBatch(req, { tool: 'filebatch', wiki: target.dbname, op: 'edit', title: r.title || t, revid: r.revid, baseRevid: revid(b.baseRevid), nochange: r.nochange, summary: sum });
     return { revid: r.revid, nochange: r.nochange, title: r.title || t };
   });
 }

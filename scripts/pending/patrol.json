@@ -1,0 +1,75 @@
+{
+  "tools": [
+    {
+      "id": "patrol",
+      "name": "Live patrol",
+      "short": "Watch recent changes and act on them",
+      "description": "A live or polled feed of recent changes with filters and revert-risk scores, the diff beside it, and rollback, undo, warn, thank and mark-patrolled from the keyboard.",
+      "path": "/tool/patrol",
+      "icon": "shield-search",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["patrol", "recent changes", "vandalism", "rollback", "undo", "warn", "thank", "revert risk", "lift wing", "eventstreams", "swviewer"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": [
+        "Live feed (EventStreams) or polling",
+        "Filters: namespace, newcomers, unpatrolled, tag, size",
+        "Revert-risk score from Lift Wing on Wikipedias",
+        "Rollback, undo, warn, thank, mark patrolled; keys J K R U W T M"
+      ]
+    },
+    {
+      "id": "deletion",
+      "name": "Deletion requests",
+      "short": "Tag pages for deletion and close discussions",
+      "description": "Starts a speedy, PROD or discussion nomination step by step with the wiki's own templates from its settings page, notifies the creator and keeps your log; admins close discussions, decline tags and delete.",
+      "path": "/tool/deletion",
+      "icon": "trash-x",
+      "category": "maintenance",
+      "projects": ["any"],
+      "tags": ["deletion", "speedy", "csd", "prod", "afd", "xfd", "nomination", "twinkle", "close", "admin"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": true,
+      "features": [
+        "Speedy, PROD and discussion venues from the wiki's settings page",
+        "Shows every edit before saving",
+        "Notifies the creator and logs to your user space",
+        "Closer view: close, remove tags, delete"
+      ]
+    },
+    {
+      "id": "copyvio",
+      "name": "Copyvio check",
+      "short": "Check a page or revision against the web",
+      "description": "Runs Earwig's Copyvio Detector on a page or a revision, lists the matching sources and shows the overlapping text highlighted side by side.",
+      "path": "/tool/copyvio",
+      "icon": "copyright",
+      "category": "maintenance",
+      "projects": ["wikipedia", "wiktionary", "wikibooks", "wikiquote", "wikisource", "wikinews", "wikiversity", "wikivoyage"],
+      "tags": ["copyvio", "copyright", "earwig", "plagiarism", "new pages", "patrol"],
+      "added": "2026-12-21",
+      "status": "new",
+      "needsLogin": false,
+      "features": [
+        "Page or single revision",
+        "Search the web or compare with one URL",
+        "Matching text highlighted side by side",
+        "Quick list of new pages"
+      ]
+    }
+  ],
+  "routes": [
+    { "file": "apps/api/src/routes/patrol.ts", "export": "default" },
+    { "file": "apps/api/src/routes/deletion.ts", "export": "default" },
+    { "file": "apps/api/src/routes/copyvio.ts", "export": "default" }
+  ],
+  "pages": [
+    { "path": "/tool/patrol", "name": "patrol", "component": "./pages/tools/Patrol.vue", "title": "Live patrol", "kind": "tool", "chooser": true },
+    { "path": "/tool/deletion", "name": "deletion", "component": "./pages/tools/Deletion.vue", "title": "Deletion requests", "kind": "tool", "chooser": true },
+    { "path": "/tool/copyvio", "name": "copyvio", "component": "./pages/tools/Copyvio.vue", "title": "Copyvio check", "kind": "tool", "chooser": true }
+  ],
+  "editTools": ["patrol", "deletion"]
+}

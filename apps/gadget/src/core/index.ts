@@ -235,6 +235,15 @@ function addLink(id: string): void {
   if (li) li.addEventListener('click', (e: Event) => { e.preventDefault(); openTool(id); });
 }
 
+function addMirrorLink(): void {
+  if (page.action !== 'view' || !page.title) return;
+  const p = portlet();
+  const label = msg('open-mirror');
+  const href = siteUrl(`/read/${location.host}/${encodeURIComponent(page.title.replace(/ /g, '_')).replace(/%2F/g, '/').replace(/%3A/g, ':')}`);
+  const li = mw.util.addPortletLink(p, href, label, `t-${SITE_ID}-mirror`, label);
+  li?.querySelector('a')?.setAttribute('target', '_blank');
+}
+
 function activate(id: string): void {
   if (activated.has(id) || !wanted.has(id) || !defs.has(id)) return;
   activated.add(id);
@@ -339,6 +348,7 @@ async function start(loader: boolean): Promise<void> {
   await ensureLoaded(now, loader);
   started = true;
   for (const id of now) activate(id);
+  addMirrorLink();
   if (edit) {
     mw.hook('wikiEditor.toolbarReady').add(() => buildToolbar());
     setTimeout(buildToolbar, 1500);

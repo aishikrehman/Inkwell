@@ -2,6 +2,7 @@ import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { checkMoves, movePage, parseMovePairs, moveRights, type MovePair } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, site, title, tokenOf } from '../http';
 
 const SUFFIX = SUMMARY_TAIL;
@@ -57,6 +58,7 @@ export default async function batchmoveRoutes(app: FastifyInstance) {
       watch: b.watch === true,
     });
     await logEdit(req, { tool: 'batchmove', wiki: target.dbname, title: `${r.from} → ${r.to}`, revid: null, summary: reason, changes: 1 + r.subpages.length + (r.talkTo ? 1 : 0) });
+    await recordBatch(req, { tool: 'batchmove', wiki: target.dbname, op: 'move', title: r.from, target: r.to, summary: reason });
     return r;
   });
 }

@@ -2,6 +2,7 @@ import { SUMMARY_TAIL } from '@wi/shared';
 import type { FastifyInstance } from 'fastify';
 import { edit, retargetCheck, readPage, redirectLinks, redirectTargetOf, redirectReport, resolveRedirects, retargetText, tagRedirectText, WikiError } from '@wi/core';
 import { logEdit } from '../edits';
+import { recordBatch } from '../batches';
 import { bad, body, revid, site, title, titles, tokenOf } from '../http';
 
 const SUFFIX = SUMMARY_TAIL;
@@ -77,6 +78,7 @@ export default async function redirectsRoutes(app: FastifyInstance) {
     const token = await tokenOf(req);
     const r = await edit(target.api, token, { title: page.title, text, summary, baseRevid: page.revid });
     await logEdit(req, { tool: 'redirects', wiki: target.dbname, title: r.title || page.title, revid: r.revid, summary, changes: 1, nochange: r.nochange });
+    await recordBatch(req, { tool: 'redirects', wiki: target.dbname, op: 'edit', title: r.title || page.title, revid: r.revid, baseRevid: page.revid, nochange: r.nochange, summary });
     return { title: r.title || page.title, revid: r.revid, nochange: r.nochange, kind, before: page.text, after: text };
   });
 }

@@ -19,7 +19,10 @@ export interface SiteConfigResult {
   revid: number | null;
   config: SiteConfig;
   warnings: string[];
+  extra?: Record<string, unknown>;
 }
+
+export const SITE_CONFIG_EXTRA_KEYS = new Set(['deletion', 'patrol']);
 
 const KEYS: (keyof SiteConfig)[] = ['stubTemplates', 'redlinkTemplates', 'welcomeTemplates', 'disabledTools', 'belowCategories'];
 const MAX_ITEMS = 500;
@@ -30,7 +33,7 @@ export const emptySiteConfig = (): SiteConfig => ({ stubTemplates: [], redlinkTe
 const cache = new TtlCache<SiteConfigResult>(10 * 60_000);
 onPageChanged((api, title) => { if (title.replace(/_/g, ' ') === SITE_CONFIG_PAGE) cache.dropPrefix(api); });
 
-export function parseSiteConfig(raw: string): { config: SiteConfig; warnings: string[] } {
+export function parseSiteConfig(raw: string): { config: SiteConfig; warnings: string[]; extra?: Record<string, unknown> } {
   const config = emptySiteConfig();
   const warnings: string[] = [];
   let data: unknown;
@@ -41,7 +44,11 @@ export function parseSiteConfig(raw: string): { config: SiteConfig; warnings: st
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return { config, warnings: ['The page must hold a JSON object.'] };
   const obj = data as Record<string, unknown>;
-  for (const key of Object.keys(obj)) if (!(KEYS as string[]).includes(key)) warnings.push(`Unknown key "${key}" was ignored.`);
+  const extra: Record<string, unknown> = {};
+  for (const key of Object.keys(obj)) {
+    if (SITE_CONFIG_EXTRA_KEYS.has(key)) extra[key] = obj[key];
+    else if (!(KEYS as string[]).includes(key)) warnings.push(`Unknown key "${key}" was ignored.`);
+  }
   for (const key of KEYS) {
     const v = obj[key];
     if (v === undefined) continue;
@@ -59,7 +66,7 @@ export function parseSiteConfig(raw: string): { config: SiteConfig; warnings: st
     }
     config[key] = [...seen];
   }
-  return { config, warnings };
+  return Object.keys(extra).length ? { config, warnings, extra } : { config, warnings };
 }
 
 export async function readSiteConfig(site: SiteInfo, opts: { fresh?: boolean } = {}): Promise<SiteConfigResult> {

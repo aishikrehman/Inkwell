@@ -1,0 +1,229 @@
+{
+ "tools": [
+  {
+   "id": "typos",
+   "name": "Spelling & typos",
+   "short": "Fixes typos, evens out spelling and localises digits and dates",
+   "description": "Finds typos from the wiki's RegExTypoFix list and your own rules, words spelled more than one way on a page, and English digits, dates and punctuation in Bangla text; you pick each fix and save once.",
+   "path": "/tool/typos",
+   "icon": "spell-check",
+   "category": "maintenance",
+   "projects": [
+    "any"
+   ],
+   "tags": [
+    "typos",
+    "spelling",
+    "regextypofix",
+    "awb",
+    "bangla",
+    "digits",
+    "dates",
+    "localisation",
+    "consistency"
+   ],
+   "added": "2026-12-21",
+   "status": "new",
+   "needsLogin": false,
+   "features": [
+    "The wiki's typo list and your own rules",
+    "Spelling consistency within a page",
+    "Bangla digits, dates and punctuation",
+    "Review each fix, then one edit"
+   ]
+  },
+  {
+   "id": "infobox",
+   "name": "Infobox filler",
+   "short": "Fills empty infobox fields from Wikidata",
+   "description": "Fills empty or missing infobox parameters from the page's Wikidata item, using a per-wiki mapping of parameters to properties, with review and batch saving.",
+   "path": "/tool/infobox",
+   "icon": "table-plus",
+   "category": "wikidata",
+   "projects": [
+    "wikipedia",
+    "wikisource",
+    "wikivoyage"
+   ],
+   "tags": [
+    "infobox",
+    "wikidata",
+    "templates",
+    "properties",
+    "batch"
+   ],
+   "added": "2026-12-21",
+   "status": "new",
+   "needsLogin": true,
+   "features": [
+    "Mapping per wiki, built from TemplateData or loaded from a wiki page",
+    "Suggested properties",
+    "Never overwrites filled parameters",
+    "Review, diff, pause and stop"
+   ]
+  },
+  {
+   "id": "stubs",
+   "name": "Stub expander",
+   "short": "Finds stubs and shows longer versions on other wikis to expand them",
+   "description": "Lists short articles from a stub category, stub template, Special:ShortPages or a page list, then shows the same article on other wikis by size with section outlines, plus Wikidata facts to copy.",
+   "path": "/tool/stubs",
+   "icon": "arrows-maximize",
+   "category": "editing",
+   "projects": [
+    "wikipedia",
+    "wikivoyage",
+    "wikisource",
+    "wikiquote"
+   ],
+   "tags": [
+    "stub",
+    "expand",
+    "short pages",
+    "translate",
+    "wikidata",
+    "sections"
+   ],
+   "added": "2026-12-21",
+   "status": "new",
+   "needsLogin": false,
+   "features": [
+    "Stub category or template found from Wikidata",
+    "Short pages or any page list, by size",
+    "Other wikis ranked by size with section outlines",
+    "Wikidata facts to copy",
+    "Hand-off to Translate"
+   ]
+  },
+  {
+   "id": "missing",
+   "name": "Missing articles",
+   "short": "Finds articles other wikis have and yours lacks",
+   "description": "Lists articles on the source wiki with no sitelink on the target wiki (from a category, a page list or a Wikidata query), ranked by sitelinks or page views, and suggests Wikidata items for pages that have none.",
+   "path": "/tool/missing",
+   "icon": "file-plus",
+   "category": "import",
+   "projects": [
+    "wikipedia",
+    "wikisource",
+    "wikivoyage",
+    "wikiquote",
+    "wiktionary"
+   ],
+   "tags": [
+    "missing",
+    "wikidata",
+    "sitelinks",
+    "pageviews",
+    "sparql",
+    "unconnected",
+    "translate",
+    "import",
+    "worklist"
+   ],
+   "added": "2026-12-21",
+   "status": "new",
+   "needsLogin": false,
+   "features": [
+    "Category, page list, class or SPARQL",
+    "Sort by sitelinks or page views",
+    "Hand off to Translate or Importer",
+    "CSV and wikitable export",
+    "Wikidata items for unconnected pages, with review, pause and stop"
+   ]
+  },
+  {
+   "id": "blame",
+   "name": "Text blame & history",
+   "short": "Finds who added a text and slides through page history",
+   "description": "Finds the edit that added a piece of text (WikiWho where it covers the wiki, else a search of the history) and shows a page's revisions on a timeline with diffs between any two.",
+   "path": "/tool/blame",
+   "icon": "user-search",
+   "category": "maintenance",
+   "projects": [
+    "any"
+   ],
+   "tags": [
+    "blame",
+    "history",
+    "authorship",
+    "wikiwho",
+    "diff",
+    "revisions"
+   ],
+   "added": "2026-12-21",
+   "status": "new",
+   "needsLogin": false,
+   "features": [
+    "Who added a text, and when",
+    "Finds text removed and added again",
+    "History timeline with two handles",
+    "Diff of any edit or range"
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "file": "apps/api/src/routes/typos.ts",
+   "export": "default"
+  },
+  {
+   "file": "apps/api/src/routes/infobox.ts",
+   "export": "default"
+  },
+  {
+   "file": "apps/api/src/routes/stubs.ts",
+   "export": "default"
+  },
+  {
+   "file": "apps/api/src/routes/missing.ts",
+   "export": "default"
+  },
+  {
+   "file": "apps/api/src/routes/blame.ts",
+   "export": "default"
+  }
+ ],
+ "pages": [
+  {
+   "path": "/tool/typos",
+   "name": "typos",
+   "component": "./pages/tools/Typos.vue",
+   "title": "Spelling & typos",
+   "chooser": true
+  },
+  {
+   "path": "/tool/infobox",
+   "name": "infobox",
+   "component": "./pages/tools/Infobox.vue",
+   "title": "Infobox filler",
+   "chooser": true
+  },
+  {
+   "path": "/tool/stubs",
+   "name": "stubs",
+   "component": "./pages/tools/Stubs.vue",
+   "title": "Stub expander",
+   "chooser": true
+  },
+  {
+   "path": "/tool/missing",
+   "name": "missing",
+   "component": "./pages/tools/Missing.vue",
+   "title": "Missing articles",
+   "chooser": true
+  },
+  {
+   "path": "/tool/blame",
+   "name": "blame",
+   "component": "./pages/tools/Blame.vue",
+   "title": "Text blame & history",
+   "chooser": true
+  }
+ ],
+ "editTools": [
+  "typos",
+  "infobox",
+  "missing"
+ ]
+}
