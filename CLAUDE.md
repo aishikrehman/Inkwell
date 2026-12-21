@@ -27,6 +27,8 @@ One site, two tools for any Wikimedia wiki: **Link Fixer** (rewrites links, cate
 
 As Zury: MariaDB only, no demo data, no hard-coded wiki/language, plain white cards, Google Sans, one element for phone and PC, English `t()` keys with `bn.json` in bnwiki's own terms, no needless comments, commit/push/deploy only when asked, share plans for new features first.
 
+UI (whole site, gadget and editor): easy to understand, each part easy to tell apart, easy on the eyes (soft tints, spacing, readable size and AA contrast, light and dark), responsive from phone to wide screens, little text. Details in `docs/NEW-TOOLS-BRIEF.md` (UI rules).
+
 ## Work log
 
 ### 2026-12-21

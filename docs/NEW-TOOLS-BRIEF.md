@@ -18,10 +18,14 @@ Shared rules for the agents building the new tools of Wikimedia ToolKIT. Read `C
 - the route registration (`import x from './routes/<id>'` + `await app.register(x)`),
 - the router entry (`{ path: '/tool/<id>', name: '<id>', component: () => import('./pages/tools/<Name>.vue'), meta: { title: '<Title>', kind: 'tool' } }`),
 - the registry entry for `lib/tools.ts` (`Tool` interface: id, name, short, description, path, icon (a Tabler `ti` icon name), category (`links` | `import` | `categories` | `lists` | `maintenance`, or say if a new category is needed), projects (`any` or a list of `wikipedia`, `commons`, `wikidata`, `lexemes`, `wikisource`, `wiktionary`, …), tags, added `2026-12-21`, status `new`, needsLogin, features).
-- new `summary` kinds you need (text in English and Bangla); the lead adds them to `packages/shared/src/summaries.ts`. Until then build summaries inside your route with a local helper that ends with ` (Wikimedia ToolKIT)`.
+- new `summary` kinds you need (text in English and Bangla); the lead adds them to `packages/shared/src/summaries.ts`. Until then build summaries inside your route with a local helper that ends with ` · Wikimedia ToolKIT`.
 
 ## UI rules
 
+- Easy to understand: one clear purpose per card, plain words, the main action obvious (one primary button per step), little text (help behind ZField's ⓘ, no intro paragraphs).
+- Easy to tell apart: each section a separate white card with a heading and icon; tool/category colour via `data-wm`; status shown with colour + icon + word, never colour alone; related controls grouped, unrelated ones spaced.
+- Easy on the eyes: soft tints (`wm-tint`, `*-lt` badges) rather than saturated fills, generous spacing (1rem+ between cards), body text ≥ 14px with line-height ≥ 1.5, WCAG AA contrast in light and dark themes, no flashing, respects `prefers-reduced-motion`.
+- Responsive: one layout for phone and PC; works from 360px to wide screens (and the Wide option), touch targets ≥ 40px, no sideways scroll, long rows scroll inside their own container.
 - Zury look (see `apps/web/src/pages/AllTools.vue`, `pages/special/*`, `apps/web/src/styles/zury.css`): `card`, `card-header`, `card-body`, `btn`, `btn-primary`, `form-control`, `form-select`, `form-check`, `form-label`, `alert`, `badge`, `table card-table`, `list-group`, `nav-tabs`, `progress`, Tabler icons `<i class="ti ti-…">`. No `@wikimedia/codex`.
 - Multi-column at ≥1200px (`row` / `col-xl-*`): inputs and options left, results / review / log right. One column on phones, no sideways scroll at 375px.
 - Reuse: `PageListPicker` (`components/PageListPicker.vue`, props `wiki`, emits `add`/`replace` with titles) for page lists, `WikiChooser` is already shown by App.vue above tool pages (current target/source in `lib/wikis.ts`: `target`, `source`, `targetWiki`, `sourceWiki`), `DiffTable.vue` for diffs, `LoginCard.vue` when not logged in, `lib/settings.ts` (`useToolSettings`) for remembered options, `api.ts` (`get`, `post`) for calls, `t()` from `lib/i18n.ts`.
